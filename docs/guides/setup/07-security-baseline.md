@@ -11,11 +11,11 @@ Pins: Kyverno chart 3.3.7 · ESO chart 0.14.4 ([`.gitlab-ci.yml` pins](../../../
 
 ## Topic goal
 
-Enforce digest-only / ECR-only admission for Boutique namespaces, enable secrets sync from AWS via ESO, and apply the NetworkPolicy baseline in [`gitops/platform/network-policies/`](../../../gitops/platform/network-policies/README.md) — before observability secrets (SMTP) and app images land. Kyverno provides the admission policies.
+Enforce digest-only and ECR-only admission for Boutique namespaces. Enable secrets sync from AWS via ESO. Apply the NetworkPolicy baseline in [`gitops/platform/network-policies/`](../../../gitops/platform/network-policies/README.md) — before observability secrets (SMTP) and app images land. Kyverno provides the admission policies.
 
 ## Why this topic is required
 
-Without Kyverno, `:latest` and non-ECR images can reach the cluster. Without ESO, Topic 08 cannot deliver SMTP credentials safely. Without this NetworkPolicy baseline, any pod in the cluster can reach Boutique pods. The baseline denies other namespaces, allows all ports inside the namespace, permits ingress from `10.0.0.0/16`, and egress TCP 80/443 except `169.254.169.254/32`.
+Without Kyverno, `:latest` and non-ECR images can reach the cluster. Without ESO, Topic 08 cannot deliver SMTP credentials safely. Without this NetworkPolicy baseline, any pod in the cluster can reach Boutique pods. The baseline denies other namespaces, allows all ports inside a namespace, permits ingress from `10.0.0.0/16`, and allows egress TCP 80/443 except `169.254.169.254/32`.
 
 ## Before you begin
 
@@ -24,7 +24,7 @@ Without Kyverno, `:latest` and non-ECR images can reach the cluster. Without ESO
 - Ability to create a short-lived secret in AWS Secrets Manager for the ESO smoke test.
 - Topic 07 files present on `main` (push before sync).
 
-Idempotent: re-syncing Argo apps is safe. Negative kubectl tests are expected to fail admission.
+Idempotent: re-syncing Argo apps is safe. Negative kubectl tests should fail admission.
 
 ---
 
@@ -36,7 +36,7 @@ Deploy Kyverno via ApplicationSet (`wave` 20) using `gitops/platform/kyverno/val
 
 ### Why this step is required
 
-ClusterPolicies need the admission webhook running before enforce mode matters.
+ClusterPolicies need the admission webhook running before Enforce mode matters.
 
 ### Commands
 
@@ -100,7 +100,7 @@ Sync `kyverno-policies` Application (directory `gitops/platform/kyverno/policies
 
 ### Why this step is required
 
-Policies encode ADR-0001: no `:latest`, digest required, ECR allowlist for app namespaces.
+Policies implement ADR-0001: no `:latest`, digest required, ECR allowlist for app namespaces.
 
 ### Commands
 
@@ -163,7 +163,7 @@ Apply the negative test Pod and confirm Kyverno blocks it.
 
 ### Why this step is required
 
-Validates that Enforce mode works before trusting the supply-chain gate.
+Confirms Enforce mode works before you trust the supply-chain gate.
 
 ### Commands
 
@@ -226,7 +226,7 @@ Install External Secrets Operator with IRSA annotation; sync ClusterSecretStore 
 
 ### Why this step is required
 
-Topic 08 Alertmanager email credentials must come from AWS SM/SSM via ESO — not Git.
+Topic 08 Alertmanager email credentials must come from AWS Secrets Manager or SSM via ESO, not from Git.
 
 ### Commands
 
@@ -297,7 +297,7 @@ Create an AWS Secrets Manager secret and sync it into namespace `dev` via Extern
 
 ### Why this step is required
 
-Proves the E2E secrets path used later for Alertmanager.
+Proves the end-to-end secrets path used later for Alertmanager.
 
 ### Commands
 
@@ -369,7 +369,7 @@ Sync the five NetworkPolicies to `dev`, `stage`, and `prod` through the `network
 
 ### Why this step is required
 
-On this shared cluster the baseline denies traffic from other namespaces. Pods in the same namespace may use any port. It does not give each Boutique service its own allow-list.
+On this shared cluster the baseline denies traffic from other namespaces. Pods in the same namespace may use any port. It does not define a per-service allow-list.
 
 ### Commands
 
@@ -419,7 +419,7 @@ Tighten `allow-from-vpc-ingress` to ALB security group patterns when operational
 
 ### Security notes
 
-`default-deny-all` is paired with the four allow policies. Removing DNS or egress breaks pods. The allow set is the coarse baseline in [`gitops/platform/network-policies/README.md`](../../../gitops/platform/network-policies/README.md).
+`default-deny-all` works with four allow policies. Removing DNS or egress breaks pods. The allow set is the coarse baseline in [`gitops/platform/network-policies/README.md`](../../../gitops/platform/network-policies/README.md).
 
 ---
 
@@ -431,7 +431,7 @@ Confirm security baseline checklist for Milestone M2 prerequisites.
 
 ### Why this step is required
 
-Topic 08 depends on ESO for SMTP and assumes policies will not block monitoring images incorrectly (monitoring runs outside app namespaces).
+Topic 08 depends on ESO for SMTP. Policies should not block monitoring images incorrectly. Monitoring runs outside app namespaces.
 
 ### Commands
 

@@ -10,11 +10,11 @@ Related ADRs: None (operational bootstrap) · Pins: [`.gitlab-ci.yml` pins](../.
 
 ## Topic goal
 
-Bootstrap durable, locked Terraform remote state so Topic 04 (and later) applies are safe across sessions and do not rely on local `terraform.tfstate` files. State lives in S3 with a DynamoDB lock table.
+Set up durable, locked Terraform remote state so Topic 04 and later applies are safe across sessions. Do not rely on local `terraform.tfstate` files. State lives in S3 with a DynamoDB lock table.
 
 ## Why this topic is required
 
-Without remote state + locking, concurrent applies and laptop loss corrupt infrastructure truth. S3 versioning + DynamoDB locks are the AWS-standard backend for this reference ([FR-01](../../architecture.md)).
+Without remote state and locking, concurrent applies and laptop loss corrupt infrastructure truth. S3 versioning and DynamoDB locks are the standard backend for this reference ([FR-01](../../architecture.md)).
 
 ## Before you begin
 
@@ -25,7 +25,7 @@ Without remote state + locking, concurrent applies and laptop loss corrupt infra
 - Cost impact (low): empty S3 bucket + small DynamoDB table — **destroy in Topic 14**.
 - **Do not** create VPC or EKS in this topic.
 
-Idempotent notes: re-running `aws s3api create-bucket` / `create-table` fails if names exist — that is OK if you intentionally reuse; validate instead of recreate.
+Idempotent: re-running `aws s3api create-bucket` or `create-table` fails if the names already exist. That is fine when you reuse them. Validate instead of recreating.
 
 ---
 
@@ -37,7 +37,7 @@ Pick globally unique S3 bucket name and DynamoDB table name; record them for `ba
 
 ### Why this step is required
 
-S3 bucket names are global. Collisions or unclear names cause init failures and orphan resources.
+S3 bucket names are global. Name collisions or unclear names cause init failures and orphan resources.
 
 ### Commands
 
@@ -89,7 +89,7 @@ Include account ID in the bucket name for uniqueness; keep one lock table per re
 
 ### Security notes
 
-State files can contain sensitive attribute values later — encrypt the bucket (Step 3.2) and restrict bucket IAM to operators.
+State files may contain sensitive values later. Encrypt the bucket (Step 3.2) and restrict bucket IAM to operators.
 
 ---
 
@@ -101,7 +101,7 @@ Create the state bucket in `eu-central-1` with versioning, SSE-S3 encryption, an
 
 ### Why this step is required
 
-Versioning enables recovery from bad applies; encryption and public-access block are baseline hardening for state.
+Versioning helps you recover from bad applies. Encryption and Block Public Access are baseline hardening for state.
 
 ### Commands
 
@@ -226,7 +226,7 @@ Create a DynamoDB table for Terraform state locking with partition key `LockID` 
 
 ### Why this step is required
 
-Locks prevent two applies from corrupting the same state object.
+Locks stop two applies from corrupting the same state object.
 
 ### Commands
 
@@ -306,7 +306,7 @@ Confirm repo backend files exist; create local `terraform/backend.hcl` from the 
 
 ### Why this step is required
 
-Partial backend configuration keeps bucket/table names out of Git while `backend.tf` declares the S3 backend type.
+Partial backend configuration keeps bucket and table names out of Git. `backend.tf` still declares the S3 backend type.
 
 ### Commands
 
@@ -391,7 +391,7 @@ Initialize `terraform/envs/prod` so state will be stored in S3 with DynamoDB loc
 
 ### Why this step is required
 
-Proves IAM + bucket + table + backend config before Topic 04 modules exist.
+Proves IAM, bucket, table, and backend config before Topic 04 modules exist.
 
 ### Commands
 
@@ -467,7 +467,7 @@ Prove remote state bootstrap is complete and repo files match inventory.
 
 ### Why this step is required
 
-Topic 04 will `plan`/`apply` real spend; backend mistakes are painful mid-apply.
+Topic 04 will plan and apply real spend. Backend mistakes hurt if they appear mid-apply.
 
 ### Commands
 

@@ -11,11 +11,11 @@ Pins: [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)
 
 ## Topic goal
 
-Provision the AWS foundation so later topics have a Ready EKS cluster, registries, DNS/TLS inputs, and least-privilege identities for GitLab CI and platform controllers. This topic creates the VPC (with one NAT gateway), ECR repositories, IAM roles (OIDC for GitLab CI and IRSA for controllers), and a managed node group.
+Provision the AWS foundation so later topics get a Ready EKS cluster, registries, DNS/TLS inputs, and least-privilege identities for GitLab CI and platform controllers. This topic creates the VPC (one NAT gateway), ECR repositories, IAM roles (GitLab OIDC for CI and IRSA for controllers), and a managed node group.
 
 ## Why this topic is required
 
-Every platform and app topic depends on live networking, Kubernetes, ECR, and IAM. Applying this stack is the first high-cost step — **treat plan review as mandatory**.
+Every platform and app topic depends on live networking, Kubernetes, ECR, and IAM. This apply is the first high-cost step. **Treat plan review as mandatory**.
 
 ## Before you begin
 
@@ -27,7 +27,7 @@ Every platform and app topic depends on live networking, Kubernetes, ECR, and IA
 
 **Do not** run `terraform destroy` mid-reference except in Topic 14 order — it removes the cluster.
 
-Idempotent: re-plan/re-apply is safe for unchanged config; node group updates may roll nodes.
+Idempotent: re-plan and re-apply are safe when config is unchanged. Node group updates may roll nodes.
 
 ---
 
@@ -39,7 +39,7 @@ Confirm Terraform modules exist and create a local `terraform.tfvars` from the e
 
 ### Why this step is required
 
-Wrong `gitlab_project_path` or open API CIDRs are hard to fix after habits form; review prevents mis-apply.
+Wrong `gitlab_project_path` or open API CIDRs are hard to fix once habits form. Review prevents a bad apply.
 
 ### Commands
 
@@ -107,7 +107,7 @@ Generate and review a full plan for network + EKS + ECR + DNS/ACM + IAM.
 
 ### Why this step is required
 
-Plan is the last cheap checkpoint before NAT/EKS charges start.
+Plan is the last cheap checkpoint before NAT and EKS charges start.
 
 ### Commands
 
@@ -155,7 +155,7 @@ Save plan log privately for change audit.
 
 ### Security notes
 
-Reject plans that add AdministratorAccess to the GitLab CI role.
+Reject any plan that adds AdministratorAccess to the GitLab CI role.
 
 ---
 
@@ -167,7 +167,7 @@ Create the VPC foundation (or apply as part of full stack — see note).
 
 ### Why this step is required
 
-Private subnets + single NAT + VPC endpoints are required before EKS nodes can pull images economically.
+Private subnets, a single NAT, and VPC endpoints are required before EKS nodes can pull images efficiently.
 
 ### Commands
 
@@ -197,7 +197,7 @@ terraform apply -target=module.network -auto-approve
 
 ### Expected output
 
-Apply completes without error (full apply also creates later modules).
+Apply completes without error. A full apply also creates the later modules.
 
 ### Validation
 
@@ -305,7 +305,7 @@ Confirm seven immutable, scan-on-push ECR repositories exist.
 
 ### Why this step is required
 
-Topics 09–10 push digests here; missing repos block bootstrap images.
+Topics 09 and 10 push digests here. Missing repos block bootstrap images.
 
 ### Commands
 
@@ -428,7 +428,7 @@ Confirm IAM OIDC provider for GitLab and ECR-scoped CI role exist.
 
 ### Why this step is required
 
-Topic 10 federates pipelines into this role; fixing trust later blocks CI.
+Topic 10 federates pipelines into this role. Fixing trust later blocks CI.
 
 ### Commands
 
@@ -489,7 +489,7 @@ Confirm IRSA role ARNs for aws-load-balancer-controller, external-dns, and exter
 
 ### Why this step is required
 
-Topic 05/07 annotate ServiceAccounts with these ARNs.
+Topics 05 and 07 annotate ServiceAccounts with these ARNs.
 
 ### Commands
 
@@ -546,7 +546,7 @@ Access the cluster with kubectl and see Ready nodes.
 
 ### Why this step is required
 
-Proves IAM authenticator path and node registration before installing controllers.
+Proves the IAM authenticator path and node registration before you install controllers.
 
 ### Commands
 
@@ -661,7 +661,7 @@ Confirm CI role still lacks cluster deploy permissions before celebrating.
 
 Topic 04 is complete when Step 4.10 checklist passes.
 
-**Cost check:** Billable EKS, NAT, and nodes are running — **do not** leave them idle overnight without intent; Topic 14 destroys them.
+**Cost check:** EKS, NAT, and nodes are billable now. **Do not** leave them idle overnight unless you mean to. Topic 14 destroys them.
 
 ---
 

@@ -6,17 +6,17 @@ Prerequisites: None
 Creates: Verified local toolchain; GitLab project (created if missing); local Git repo linked to that remote; confirmed AWS / Route53 / SMTP access (no new AWS billables from this topic). Repo file: [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)  
 Related ADRs: None yet (authored in Topic 02)
 
-> There is no live cluster; the reference was torn down. AWS resources were destroyed after Milestone 4 (clean teardown). This topic checks your machine and accounts only — it does not create EKS or other billable AWS resources. Full setup index: [setup README](README.md).
+> There is no live cluster right now; the reference was torn down and AWS resources were removed after Milestone 4. This topic checks your machine and accounts only. It does not create EKS or other billable AWS resources. Setup index: [setup README](README.md).
 
 ---
 
 ## Topic goal
 
-Prove that your workstation and cloud/SaaS access are ready before any repository foundation or Terraform apply. After this topic you can install CLIs to the pinned versions, authenticate to AWS, confirm DNS via the Route53 zone `biroltilki.art`, have a GitLab project with a linked local Git repository, and know an SMTP mailbox exists for later Alertmanager tests.
+Confirm your workstation and accounts before repo work or any Terraform apply. When Topic 01 is done, you can install pinned CLIs, sign in to AWS, verify DNS for zone `biroltilki.art`, link a local Git repo to GitLab, and note an SMTP inbox for later Alertmanager tests.
 
 ## Why this topic is required
 
-OIDC, DNS, and email failures surface late (Topics 04, 05, 08, 10) and waste paid cluster time. Front-loading access and version checks keeps Topics 02+ deterministic and avoids “works on my machine” drift against [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml).
+OIDC, DNS, and mail problems often show up late (Topics 04, 05, 08, 10) and cost cluster time. Checking access and versions now keeps later topics predictable and aligned with [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml).
 
 ## Before you begin
 
@@ -27,7 +27,7 @@ OIDC, DNS, and email failures surface late (Topics 04, 05, 08, 10) and waste pai
 - Keep secrets out of the repo: no AWS keys, GitLab tokens, or SMTP passwords committed.
 - If you only have a local working tree (authoring files, no `.git/` and no GitLab project yet), that is expected: Steps 1.8 and 1.10 create them.
 
-Idempotent: re-running verification commands is safe. Skip create/init substeps when the project or `.git/` already exists.
+Idempotent: you can re-run verification commands safely. Skip create and init substeps when the project or `.git/` already exists.
 
 ---
 
@@ -39,7 +39,7 @@ Confirm a supported shell and that you are working inside the `boutique-eks-gito
 
 ### Why this step is required
 
-Later steps assume Unix paths and that relative docs paths (`docs/guides/setup/…`) resolve from the repo root.
+Later steps assume Unix paths and that paths like `docs/guides/setup/…` work from the repo root.
 
 ### Commands
 
@@ -115,7 +115,7 @@ Install AWS CLI v2 and confirm it runs.
 
 ### Why this step is required
 
-Topics 03–14 use AWS CLI for identity, EKS kubeconfig, ECR, and orphan audits.
+Topics 03–14 use the AWS CLI for identity, EKS kubeconfig, ECR, and orphan checks.
 
 ### Commands
 
@@ -182,7 +182,7 @@ Install Terraform and prove version ≥ 1.9.
 
 ### Why this step is required
 
-Foundation modules and the S3 backend assume Terraform 1.9+ ([`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)).
+Foundation modules and the S3 backend need Terraform 1.9+ ([`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)).
 
 ### Commands
 
@@ -249,7 +249,7 @@ Install cluster clients matching the pin matrix: kubectl 1.31.x, Helm 3.16.x.
 
 ### Why this step is required
 
-kubectl should stay within one minor of EKS 1.31. Helm 3.16.x matches platform chart workflows in later topics.
+Keep kubectl within one minor of EKS 1.31. Helm 3.16.x matches platform charts in later topics.
 
 ### Commands
 
@@ -329,7 +329,7 @@ Ensure baseline utilities exist; optionally install Trivy 0.71.0 and cosign 2.4.
 
 ### Why this step is required
 
-Validation snippets and smoke curls depend on git/jq/curl. Supply-chain CLIs are optional locally but must match pins if you install them now.
+Validation snippets and smoke curls need git, jq, and curl. Trivy and cosign are optional locally; match the pins if you install them.
 
 ### Commands
 
@@ -401,7 +401,7 @@ Authenticate to the target AWS account and print caller identity.
 
 ### Why this step is required
 
-Topics 03–04 create state buckets, VPC, and EKS in this account. Wrong account = wasted spend and security incidents.
+Topics 03–04 create state buckets, VPC, and EKS in this account. The wrong account wastes money and creates security risk.
 
 ### Commands
 
@@ -495,7 +495,7 @@ Prove the hosted zone exists and your principal can list it (read access minimum
 
 ### Why this step is required
 
-Topic 05 (external-dns, ACM validation) and Boutique hostnames depend on this zone. Discovering missing DNS mid-ingress wastes ALB hours.
+Topic 05 (external-dns, ACM validation) and Boutique hostnames need this zone. Finding missing DNS during ingress work wastes ALB time.
 
 ### Commands
 
@@ -563,7 +563,7 @@ Ensure a private GitLab project exists to host this control-plane repo and (late
 
 ### Why this step is required
 
-Topics 02 (MR), 06 (Argo repo credential), and 10 (OIDC / pipelines) all need a real project URL. Confirming access alone fails when the project was never created.
+Topics 02, 06, and 10 need a real GitLab project URL. Access checks alone are not enough if the project does not exist.
 
 ### Commands
 
@@ -654,7 +654,7 @@ Confirm you can administer the GitLab project that will host this repo and run C
 
 ### Why this step is required
 
-Topic 10 configures OIDC and pipelines; Topic 06 registers the repo with Argo CD. Missing permissions block digest MRs and GitOps pull.
+Topic 10 configures OIDC and pipelines. Topic 06 registers the repo with Argo CD. Without enough permissions, digest MRs and GitOps pulls fail.
 
 ### Commands
 
@@ -725,7 +725,7 @@ Turn the local working tree into a Git repository, set `origin` to the GitLab pr
 
 ### Why this step is required
 
-Topic 02 commands assume a real Git root (`git rev-parse --show-toplevel`). Argo CD and GitLab CI later pull from this remote — a directory of files without `.git/` is not enough.
+Topic 02 commands assume a real Git root (`git rev-parse --show-toplevel`). Argo CD and GitLab CI pull from this remote later. A folder without `.git/` is not enough.
 
 ### Commands
 
@@ -834,7 +834,7 @@ Confirm an email inbox you control can receive SMTP-authenticated mail for Alert
 
 ### Why this step is required
 
-Observability acceptance requires a real email alert path (no PagerDuty). Discovering blocked SMTP at Topic 08 delays Milestone 2.
+Observability acceptance needs a working email alert path (no PagerDuty). Blocked SMTP at Topic 08 delays Milestone 2.
 
 ### Commands
 
@@ -912,7 +912,7 @@ Run the consolidated checklist proving Topic 01 is complete.
 
 ### Why this step is required
 
-Topic 02 assumes pins, Git remote, and access checks already passed.
+Topic 02 assumes pins, Git remote, and access checks are already done.
 
 ### Commands
 
@@ -980,7 +980,7 @@ Fix the failing prerequisite; re-run Step 1.12 only.
 
 ### Best practices
 
-Keep validation command output in your notes (redact Account ARN if required by policy) before Topic 02.
+Save validation output in your notes (redact the account ARN if policy requires) before Topic 02.
 
 ### Security notes
 

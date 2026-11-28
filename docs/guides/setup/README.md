@@ -2,7 +2,7 @@
 
 Step-by-step rebuild path for the **closed reference architecture**. Follow topics in order. There is no live AWS stack from the last run—these guides are for executing a new provision + teardown cycle.
 
-Portfolio context: [getting started](../getting-started.md) · [implementation plan](../implementation-plan.md) · [architecture](../../architecture.md) · [operations](../../operations.md) · [security](../../security.md)
+Related: [getting started](../getting-started.md) · [implementation plan](../implementation-plan.md) · [architecture](../../architecture.md) · [operations](../../operations.md) · [security](../../security.md)
 
 **Authority:** For CLI/order of operations during bootstrap, this directory wins over short guide stubs. Module READMEs under `terraform/` and `gitops/` remain the file-level map.
 

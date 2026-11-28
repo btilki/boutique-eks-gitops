@@ -1,6 +1,6 @@
 # 13 — Production readiness
 
-Audience: Implementer / FC reviewer  
+Audience: Implementer / operator  
 Estimated time: 1–2 hours  
 Prerequisites: [12 — Canary rollouts](12-canary-rollouts.md) complete (stage + prod canary proven or ready)  
 Creates / owns: [`docs/guides/setup/13-production-readiness.md`](13-production-readiness.md), runbooks set under [`docs/runbooks/`](../../runbooks/), ROADMAP status update at sign-off  
@@ -10,21 +10,21 @@ Milestone: M3 — Production path proven
 
 ## Topic goal
 
-Prove the full production path with evidence: checklist green, runbooks usable, digest → promote → prod manual sync + canary — then proceed **immediately to teardown (Topic 14)**.
+Prove the production path end to end and capture evidence: checklist green, runbooks usable, digest → promote → prod manual sync and canary. Then go to **teardown (Topic 14)** immediately.
 
 ## Why this topic is required
 
-FR-10 requires operability artifacts and a demonstrated path. Short-lived reference deployments must not claim “done” without evidence, and **must not leave billables running** after tests (FR-11 / Topic 14).
+FR-10 needs operability artifacts and a path you have actually run. Do not mark the cluster done without evidence. **Do not leave billable resources running** after tests (FR-11 / Topic 14).
 
 ## Before you begin
 
-- Topics 01–12 complete on the cluster (or you are filling evidence as you finish Topics 01–12).
-- Access to GitLab MRs, Argo UI/CLI, cluster `kubectl`, and inbox used for Alertmanager.
-- Topic 13 files on `main` (this guide + checklist + runbooks).
+- Topics 01–12 complete on the cluster, or you are adding evidence as you finish Topics 01–12.
+- Access to GitLab MRs, Argo UI/CLI, cluster `kubectl`, and the inbox used for Alertmanager.
+- Topic 13 files on `main` (this guide, checklist, and runbooks).
 
-**Cost:** No new always-on resources. Cluster still burns ~$15–20/day until Topic 14.
+**Cost:** No new always-on resources. The cluster still costs ~$15–20/day until Topic 14.
 
-**Idempotent:** Re-walking the checklist is safe. Do not mark PASS without evidence.
+**Idempotent:** You can re-walk the checklist safely. Do not mark PASS without evidence.
 
 ---
 
@@ -32,11 +32,11 @@ FR-10 requires operability artifacts and a demonstrated path. Short-lived refere
 
 ### Goal
 
-Complete [`docs/guides/setup/13-production-readiness.md`](13-production-readiness.md) sections A–D with evidence notes.
+Complete [`docs/guides/setup/13-production-readiness.md`](13-production-readiness.md) sections A–D and add evidence notes.
 
 ### Why this step is required
 
-M3 is evidence-based. Unticked Must items block FC review.
+M3 is evidence-based. Unticked Must items block sign-off.
 
 ### Commands
 
@@ -55,19 +55,19 @@ curl -I https://dev-boutique.biroltilki.art
 grep -R ':latest' gitops/envs || echo "no :latest in env overlays: OK"
 ```
 
-Open the checklist in your editor; tick items only when evidence is recorded.
+Open the checklist in your editor. Tick a row only when evidence is recorded.
 
 ### GUI instructions (if applicable)
 
 | Element | Content |
 |---------|---------|
 | Platform | Argo CD + Grafana + GitLab |
-| Navigation | Confirm apps Healthy; Grafana loads; recent digest/promote MRs |
-| Verification | Paste MR URLs and timestamps into checklist |
+| Navigation | Confirm apps Healthy; Grafana loads; note recent digest/promote MRs |
+| Verification | Paste MR URLs and timestamps into the checklist |
 
 ### Expected output
 
-Sections A–D mostly green; gaps explicitly listed (**zero Must gaps** required for PASS).
+Sections A–D mostly green; any gaps listed explicitly (**zero Must gaps** required for PASS).
 
 ### Validation
 
@@ -86,11 +86,11 @@ grep -qi 'teardown\|FR-11\|Topic 14' docs/guides/setup/13-production-readiness.m
 
 ### Recovery
 
-Fix the failing subsystem via its Setup topic; re-check the row.
+Fix the failing area in its Setup topic, then re-check that row.
 
 ### Best practices
 
-One evidence line per row beats vague “works”.
+One evidence line per row beats a vague “works”.
 
 ### Security notes
 
@@ -102,11 +102,11 @@ Do not paste SMTP passwords or AWS keys into the checklist.
 
 ### Goal
 
-Verify the min runbook set exists and is reachable from the checklist / runbooks index.
+Confirm the minimum runbook set exists and you can reach it from the checklist or runbooks index.
 
 ### Why this step is required
 
-On-call path must not depend on chat history.
+On-call work should follow runbooks, not chat history.
 
 ### Commands
 
@@ -122,7 +122,7 @@ test -f docs/runbooks/canary.md
 grep -l 'Quick triage' docs/runbooks/*.md
 ```
 
-Skim each runbook once; optionally execute a dry read-only triage command from [ingress.md](../../runbooks/ingress.md) or [argo-sync.md](../../runbooks/argo-sync.md).
+Skim each runbook once. Optionally run a read-only triage command from [ingress.md](../../runbooks/ingress.md) or [argo-sync.md](../../runbooks/argo-sync.md).
 
 ### GUI instructions (if applicable)
 
@@ -147,15 +147,15 @@ wc -l docs/runbooks/ingress.md docs/runbooks/argo-sync.md \
 
 ### Recovery
 
-Restore files from Topic 13 topic delivery.
+Restore files from the Topic 13 topic delivery in the repo.
 
 ### Best practices
 
-Link runbooks from GitLab wiki or project README Ops section.
+Link runbooks from the GitLab wiki or the project README Ops section.
 
 ### Security notes
 
-Runbooks must not instruct static AWS keys or cluster deploy from CI.
+Runbooks must not tell people to use static AWS keys or deploy to the cluster from CI.
 
 ---
 
@@ -167,7 +167,7 @@ Fill checklist section E with one full production path: CI digest MR → promote
 
 ### Why this step is required
 
-M3 definition of done requires the production path proven, not only component checks.
+M3 is not done until the production path is proved, not only separate component checks.
 
 ### Commands
 
@@ -202,7 +202,7 @@ Optional recovery proof: one `git revert` or canary abort + revert ([rollback.md
 
 ### Expected output
 
-Section E fully filled; path owner + date set.
+Section E complete; path owner and date set.
 
 ![Online Boutique storefront — `boutique.biroltilki.art` (prod)](../../../assets/images/setup/13-boutique-prod-homepage.png)
 
@@ -221,7 +221,7 @@ grep -qi 'production\|checklist' docs/guides/setup/13-production-readiness.md
 
 ### Recovery
 
-Re-run from last good env; do not invent kubectl image pins.
+Re-run from the last good env. Do not invent kubectl image pins.
 
 ### Best practices
 
@@ -229,7 +229,7 @@ Keep evidence files until Topic 14 destroy note is written.
 
 ### Security notes
 
-Prod promote still requires `@btilki`; the production-path proof does not bypass CODEOWNERS.
+Prod promote still requires `@btilki`; proving the production path does not skip CODEOWNERS.
 
 ---
 
@@ -237,11 +237,11 @@ Prod promote still requires `@btilki`; the production-path proof does not bypass
 
 ### Goal
 
-Sign the checklist PASS/FAIL; on PASS mark ROADMAP phases 1–10 ✅ and **start Topic 14 immediately**.
+Sign the checklist PASS/FAIL. On PASS, mark ROADMAP phases 1–10 ✅ and **start Topic 14 immediately**.
 
 ### Why this step is required
 
-Closes Milestone M3 and triggers mandatory teardown for short references.
+This closes Milestone M3 and triggers required teardown for short-lived clusters.
 
 ### Commands
 
@@ -255,7 +255,7 @@ grep -n 'teardown\|Milestone' docs/guides/setup/13-production-readiness.md docs/
 
 ### GUI instructions (if applicable)
 
-FC review at M3: confirm checklist evidence, then approve teardown start.
+At M3 sign-off: confirm checklist evidence, then start teardown.
 
 ### Expected output
 
@@ -275,7 +275,7 @@ test -f docs/guides/setup/13-production-readiness.md
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| PASS with open Must | Soft pressure | Re-open FAIL; fix; re-sign |
+| PASS with open Must | Rushing sign-off | Re-open FAIL; fix; re-sign |
 | Cluster left running | Skipped 14 | Cost risk — start teardown now |
 
 ### Recovery
@@ -284,11 +284,11 @@ If FAIL: list open Must IDs; fix; re-run 13.1–13.3.
 
 ### Best practices
 
-Do not schedule “one more feature” between M3 and teardown for this reference.
+Do not schedule “one more feature” between M3 and teardown for this cluster.
 
 ### Security notes
 
-Teardown reduces attack surface and bill — treat as security hygiene.
+Teardown reduces attack surface and spend. Treat it as routine security hygiene.
 
 ---
 
@@ -319,8 +319,8 @@ Teardown reduces attack surface and bill — treat as security hygiene.
 ## What you achieved
 
 - M3 evidence pack and checklist
-- Operability runbooks for ingress, Argo, Kyverno, canary
-- Explicit handoff to mandatory teardown
+- Operability runbooks for ingress, Argo, Kyverno, and canary
+- Clear handoff to mandatory teardown
 
 ## Next topic
 

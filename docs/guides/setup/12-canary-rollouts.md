@@ -11,22 +11,22 @@ Pins: Argo Rollouts v1.8.2 · Helm chart 2.39.5 ([`.gitlab-ci.yml` pins](../../.
 
 ## Topic goal
 
-Install Argo Rollouts and run frontend progressive delivery with ALB traffic splitting on stage and prod (dev stays on Deployment).
+Set up Argo Rollouts and run progressive frontend delivery with ALB traffic splitting on stage and prod. Dev stays on a plain Deployment.
 
 ## Why this topic is required
 
-FR-09 requires canary on stage **and** prod. Without Rollouts + ALB weights, digest promotes are all-or-nothing cutovers.
+FR-09 needs canary on stage and prod. Without Rollouts and ALB weights, digest promotions are all-or-nothing cutovers.
 
 ## Before you begin
 
-- Topics 09–11 complete: Boutique charts synced; promotion/CODEOWNERS working; **prod manual sync discipline** in place.
+- Topics 09–11 done: Boutique charts synced; promotion and CODEOWNERS work; prod manual sync discipline in place.
 - AWS LB Controller healthy (Topic 05); Ingress `target-type: ip` already set on frontend.
-- Topic 12 files on `main` (this guide + repo files).
-- Optional: install `kubectl-argo-rollouts` plugin for status/abort UX.
+- Topic 12 files on `main` (this guide and repo files).
+- Optional: install `kubectl-argo-rollouts` for easier status and abort commands.
 
-**Cost:** Brief extra canary pods during weight steps; controller footprint is small.
+**Cost:** Extra canary pods run during weight steps. The controller footprint is small.
 
-**Idempotent:** Re-sync Rollouts app safe. Switching Deployment → Rollout once may require pruning the old Deployment (Step 12.2).
+**Idempotent:** Re-syncing the Rollouts app is safe. The first switch from Deployment to Rollout may need a one-time prune of the old Deployment (Step 12.2).
 
 ---
 
@@ -34,11 +34,11 @@ FR-09 requires canary on stage **and** prod. Without Rollouts + ALB weights, dig
 
 ### Goal
 
-Install the Rollouts controller (CRDs + controller) via ApplicationSet wave 25.
+Install the Rollouts controller (CRDs and controller) via ApplicationSet wave 25.
 
 ### Why this step is required
 
-`Rollout` CRDs must exist before stage/prod frontend charts render `kind: Rollout`.
+`Rollout` CRDs must exist before stage and prod frontend charts can render `kind: Rollout`.
 
 ### Commands
 
@@ -89,11 +89,11 @@ Fix values or AppSet pin; re-sync `argo-rollouts`.
 
 ### Best practices
 
-Leave dashboard disabled for the reference (values already set).
+Keep the Rollouts dashboard disabled (values already set).
 
 ### Security notes
 
-Controller needs cluster RBAC to manage ReplicaSets/Services/Ingress annotations — use the chart defaults; do not widen unnecessarily.
+The controller needs cluster RBAC to manage ReplicaSets, Services, and Ingress annotations. Use chart defaults; do not widen permissions without a reason.
 
 ---
 
@@ -101,11 +101,11 @@ Controller needs cluster RBAC to manage ReplicaSets/Services/Ingress annotations
 
 ### Goal
 
-Confirm the frontend chart emits a `Rollout` (not `Deployment`) when `canary.enabled: true`, with stable / canary / root Services and Ingress `use-annotation` backend.
+Confirm the frontend chart emits a `Rollout` (not `Deployment`) when `canary.enabled: true`, with stable, canary, and root Services and Ingress `use-annotation` backend.
 
 ### Why this step is required
 
-ALB canary requires Rollouts to own weighted target groups via Ingress action annotations.
+ALB canary needs Rollouts to own weighted target groups through Ingress action annotations.
 
 ### Commands
 
@@ -124,7 +124,7 @@ helm template frontend charts/frontend \
 
 ### Migration note (first enable on a live env)
 
-If stage/prod already have a `Deployment/frontend`, the chart stops rendering it when canary is enabled. Allow Argo prune **or** delete once after sync:
+If stage or prod already have `Deployment/frontend`, the chart stops rendering it when canary is enabled. Let Argo prune the old object, or delete it once after sync:
 
 ```bash
 # Only if the old Deployment remains after first canary sync
@@ -133,15 +133,15 @@ kubectl -n stage get deploy frontend 2>/dev/null && \
 # Repeat for prod after manual sync if needed
 ```
 
-Prefer letting Argo prune when the Application has `prune: true`.
+Prefer Argo prune when the Application has `prune: true`.
 
 ### GUI instructions (if applicable)
 
-N/A for template check; Argo UI shows frontend app resources after sync.
+N/A for template check; Argo UI lists frontend app resources after sync.
 
 ### Expected output
 
-Stage/prod values set `canary.enabled: true`; chart templates include `rollout.yaml` + ALB root Ingress path.
+Stage and prod values set `canary.enabled: true`; chart templates include `rollout.yaml` and the ALB root Ingress path.
 
 ### Validation
 
@@ -164,15 +164,15 @@ grep -q 'enabled: false' gitops/envs/dev/values/frontend.yaml
 
 ### Recovery
 
-Set `canary.enabled: false` temporarily to restore Deployment path; fix wiring; re-enable.
+Set `canary.enabled: false` temporarily to restore the Deployment path; fix wiring; re-enable.
 
 ### Best practices
 
-Keep service port **8080** consistent across stable/canary/root and Rollout `servicePort`.
+Keep service port **8080** the same on stable, canary, root Services and on Rollout `servicePort`.
 
 ### Security notes
 
-Kyverno digest policies still apply to Rollout pods — images remain `repository@digest`.
+Kyverno digest policies still apply to Rollout pods. Images stay `repository@digest`.
 
 ---
 
@@ -180,11 +180,11 @@ Kyverno digest policies still apply to Rollout pods — images remain `repositor
 
 ### Goal
 
-Sync stage frontend; trigger a digest change (or promote) and watch canary weights progress.
+Sync stage frontend, trigger a digest change or promote, and watch canary weights move.
 
 ### Why this step is required
 
-Prove ALB weight steps before touching prod.
+Confirm ALB weight steps on stage before you touch prod.
 
 ### Commands
 
@@ -205,7 +205,7 @@ watch -n5 'kubectl -n stage get rollout frontend -o jsonpath="{.status.canary.we
 curl -I https://stage-boutique.biroltilki.art
 ```
 
-To exercise canary without a full CI cycle: open a promote MR that changes only `image.digest` under `gitops/envs/stage/values/frontend.yaml` to a known-good newer digest (Topic 11 rules).
+To run a canary without a full CI cycle: open a promote MR that only changes `image.digest` in `gitops/envs/stage/values/frontend.yaml` to a known-good newer digest (Topic 11 rules).
 
 ### GUI instructions (if applicable)
 
@@ -217,7 +217,7 @@ To exercise canary without a full CI cycle: open a promote MR that changes only 
 
 ### Expected output
 
-Rollout progresses through `setWeight` steps (20 → 50 → 100 on stage) with pauses; host remains healthy.
+Rollout moves through `setWeight` steps (20 → 50 → 100 on stage) with pauses. The host stays healthy.
 
 ### Validation
 
@@ -244,11 +244,11 @@ kubectl argo rollouts abort frontend -n stage
 
 ### Best practices
 
-Observe at least one full canary on stage before prod MR.
+Run at least one full canary on stage before opening a prod MR.
 
 ### Security notes
 
-Stage is still non-prod — use it to validate Kyverno + Rollouts coexistence.
+Stage is non-prod. Use it to confirm Kyverno and Rollouts work together on canary pods.
 
 ---
 
@@ -256,11 +256,11 @@ Stage is still non-prod — use it to validate Kyverno + Rollouts coexistence.
 
 ### Goal
 
-Apply prod frontend Rollout/canary via manual Argo sync after CODEOWNERS-approved MR.
+Apply prod frontend Rollout and canary through manual Argo sync after a CODEOWNERS-approved MR.
 
 ### Why this step is required
 
-FR-09 includes prod; prod must not auto-reconcile (locked sync policy).
+FR-09 includes prod. Prod must not auto-reconcile under the locked sync policy.
 
 ### Commands
 
@@ -276,7 +276,7 @@ kubectl argo rollouts get rollout frontend -n prod
 curl -I https://boutique.biroltilki.art
 ```
 
-Prod canary steps are slower/safer (10 → 30 → 50 → 100 with 120s pauses) than stage.
+Prod canary steps are slower than stage (10 → 30 → 50 → 100 with 120s pauses).
 
 ### GUI instructions (if applicable)
 
@@ -288,7 +288,7 @@ Prod canary steps are slower/safer (10 → 30 → 50 → 100 with 120s pauses) t
 
 ### Expected output
 
-Prod Rollout exists; canary runs only after manual sync of a digest change; full weight reaches stable.
+Prod Rollout exists. Canary runs only after manual sync of a digest change. Traffic eventually reaches full weight on stable.
 
 ### Validation
 
@@ -308,15 +308,15 @@ argocd app get boutique-frontend-prod -o yaml | grep -A5 syncPolicy || true
 
 ### Recovery
 
-Abort Rollout + `git revert` digest MR + manual sync (Step 12.5).
+Abort Rollout, `git revert` the digest MR, and manual sync (Step 12.5).
 
 ### Best practices
 
-Watch the first prod canary live; do not leave mid-canary overnight without a plan.
+Watch the first prod canary live. Do not leave a canary mid-flight overnight without a plan.
 
 ### Security notes
 
-CODEOWNERS `@btilki` still gates prod path merges — canary does not bypass review.
+CODEOWNERS `@btilki` still gates prod path merges. Canary does not skip review.
 
 ---
 
@@ -324,11 +324,11 @@ CODEOWNERS `@btilki` still gates prod path merges — canary does not bypass rev
 
 ### Goal
 
-Document and practice abort: prefer Git revert of the digest; optionally abort the Rollout immediately.
+Know how to abort: revert the digest in Git for a lasting fix; use Rollout abort when you need an immediate stop.
 
 ### Why this step is required
 
-Bad canaries must return to stable without `kubectl set image`.
+A bad canary must return to stable without `kubectl set image`.
 
 ### Commands
 
@@ -350,15 +350,15 @@ Promote (finish early) if healthy:
 kubectl argo rollouts promote frontend -n stage
 ```
 
-Prefer letting timed steps complete for the reference evidence path.
+Let timed steps finish when you are collecting evidence for Topic 13.
 
 ### GUI instructions (if applicable)
 
-N/A — CLI abort + GitLab revert MR.
+N/A — CLI abort plus GitLab revert MR.
 
 ### Expected output
 
-Traffic returns to previous stable ReplicaSet; Git digests match what Argo serves after sync.
+Traffic returns to the previous stable ReplicaSet. Git digests match what Argo serves after sync.
 
 ### Validation
 
@@ -380,7 +380,7 @@ Known-good digest pin MR (see [`docs/operations.md`](../../operations.md)).
 
 ### Best practices
 
-Treat abort as emergency; always close the loop with a Git change.
+Treat abort as emergency relief. Always close the loop with a Git change.
 
 ### Security notes
 
@@ -392,11 +392,11 @@ Prod revert MRs still need CODEOWNERS when touching `gitops/envs/prod/**`.
 
 ### Goal
 
-Prove FR-09: Rollouts installed; stage and prod frontend canaries observed; abort path known.
+Confirm FR-09: Rollouts installed; stage and prod frontend canaries observed; abort path documented.
 
 ### Why this step is required
 
-Topic 13 production checklist assumes canary evidence exists.
+The Topic 13 checklist expects canary evidence.
 
 ### Commands
 
@@ -432,15 +432,15 @@ grep -q 'enabled: true' gitops/envs/prod/values/frontend.yaml
 
 ### Recovery
 
-Re-run failed step; capture screenshots/URLs for Topic 13 evidence.
+Re-run the failed step. Save screenshots or URLs for the Topic 13 checklist.
 
 ### Best practices
 
-Store Rollout `kubectl describe` / plugin status output for the checklist.
+Keep Rollout `kubectl describe` or plugin status output for the checklist.
 
 ### Security notes
 
-Confirm no `:latest` and digests still enforced under canary pods.
+Confirm no `:latest` and that digests stay enforced on canary pods.
 
 ---
 
@@ -454,7 +454,7 @@ Confirm no `:latest` and digests still enforced under canary pods.
 | HTTPS | curl stage + prod hosts |
 | Dev non-canary | `grep enabled: false gitops/envs/dev/values/frontend.yaml` |
 
-**Cost check:** Canary pods temporary; controller always-on but small. Teardown still Topic 14.
+**Cost check:** Canary pods are temporary; the controller stays on but stays small. Teardown is still Topic 14.
 
 ---
 

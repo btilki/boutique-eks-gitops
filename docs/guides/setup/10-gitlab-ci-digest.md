@@ -10,22 +10,22 @@ Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0006](../../adr/0
 
 ## Topic goal
 
-Run a GitLab CI pipeline that builds and publishes images to ECR via OIDC, fails on Trivy CRITICAL, signs with cosign Sigstore keyless, and opens a digest-only MR for `gitops/envs/dev` — **without ever deploying to the cluster**.
+Configure GitLab CI to build and push images to ECR over OIDC, stop the pipeline on Trivy CRITICAL results, sign images with cosign keyless (Sigstore), and open a digest-only MR for `gitops/envs/dev`. CI does not deploy to the cluster.
 
-Phase 12 extends the same pipeline with an `sbom` stage and test-stage security gates (Topics [15](../../adr/0007-admission-verify-and-sbom.md)–[16](../../../.gitlab-ci.yml)); stages become `test → build → scan → sign → sbom → gitops`.
+In phase 12 you add an `sbom` stage and security gates in the test stage (Topics [15](../../adr/0007-admission-verify-and-sbom.md)–[16](../../../.gitlab-ci.yml)). Stage order: `test → build → scan → sign → sbom → gitops`.
 
 ## Why this topic is required
 
-This is FR-07 / ADR-0001 in action: CI may change Git desired state (digests) but **must not** hold cluster deploy credentials.
+This topic implements FR-07 and ADR-0001: CI may update digests in Git but must not have cluster deploy credentials.
 
 ## Before you begin
 
 - Topic 04 `gitlab_ci_role_arn` output available.
 - Topic 09 charts + ECR repos populated.
-- GitLab Maintainer access; CI/CD variables permission.
-- Topic 10 files present on the default branch.
+- GitLab Maintainer access; permission to manage CI/CD variables.
+- Topic 10 files on the default branch.
 
-**Idempotent:** Re-running pipelines creates new tags/`ci-<sha>` images and new MRs.
+**Idempotent:** Each pipeline run creates new `ci-<sha>` images and new MRs.
 
 ---
 
@@ -33,11 +33,11 @@ This is FR-07 / ADR-0001 in action: CI may change Git desired state (digests) bu
 
 ### Goal
 
-Ensure GitLab can assume the Terraform-created CI role via OIDC (audience/subject match).
+GitLab pipelines can assume the Terraform CI role via OIDC (matching audience and subject).
 
 ### Why this step is required
 
-Without a correct trust policy, build jobs cannot push to ECR.
+If the IAM trust policy is wrong, build jobs cannot push to ECR.
 
 ### Commands
 
@@ -48,7 +48,7 @@ aws iam get-role --role-name boutique-eks-gitops-gitlab-ci \
   --query 'Role.AssumeRolePolicyDocument' --output json
 ```
 
-Confirm `gitlab_project_path` in `terraform.tfvars` matches GitLab `path_with_namespace` exactly. Re-apply if needed:
+Check that `gitlab_project_path` in `terraform.tfvars` matches GitLab `path_with_namespace` exactly. Re-apply if it does not:
 
 ```bash
 terraform apply -target=module.iam_gitlab_oidc
@@ -84,7 +84,7 @@ GitLab CI/CD variable:
 
 ### Expected output
 
-Role trust shows Federated GitLab OIDC; CI variable `AWS_ROLE_ARN` set.
+Role trust references federated GitLab OIDC. Variable `AWS_ROLE_ARN` is set in CI/CD.
 
 ### Validation
 
@@ -101,15 +101,15 @@ test -n "$(terraform output -raw gitlab_ci_role_arn)"
 
 ### Recovery
 
-Update trust; do not add static access keys.
+Update the trust policy. Do not add static access keys.
 
 ### Best practices
 
-Keep CI role ECR-only (verify no `eks:*` in role policy).
+Keep the CI role ECR-only. Confirm the role policy has no `eks:*` actions.
 
 ### Security notes
 
-Never create `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` variables for this pipeline.
+Do not create `AWS_ACCESS_KEY_ID` or `AWS_SECRET_ACCESS_KEY` CI variables for this pipeline.
 
 ---
 
@@ -117,15 +117,15 @@ Never create `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` variables for this pi
 
 ### Goal
 
-From a temporary CI job or local OIDC simulation, prove the role can authenticate to ECR.
+Confirm the CI role can reach ECR (pipeline job or local policy check).
 
 ### Why this step is required
 
-Catch IAM mistakes before investing in full matrix builds.
+Fix IAM issues before you run the full service build matrix.
 
 ### Commands
 
-**Option A — pipeline smoke (recommended):** push Topic 10 files and run a pipeline; watch `build` job `aws sts get-caller-identity` in logs.
+**Option A — pipeline smoke (recommended):** Push Topic 10 files, run a pipeline, and check the `build` job log for `aws sts get-caller-identity`.
 
 **Option B — local check of role policy only:**
 
@@ -145,11 +145,11 @@ aws iam get-role-policy --role-name boutique-eks-gitops-gitlab-ci --policy-name 
 
 ### Expected output
 
-`get-caller-identity` shows the CI role; ECR login succeeds.
+`get-caller-identity` shows the CI role. `docker login` to ECR succeeds.
 
 ### Validation
 
-Build job log contains successful STS + docker login (no `AccessDenied`).
+Build job log shows STS and docker login success (no `AccessDenied`).
 
 ### Common problems
 
@@ -160,15 +160,15 @@ Build job log contains successful STS + docker login (no `AccessDenied`).
 
 ### Recovery
 
-Fix IAM; re-run pipeline. Do not fall back to access keys.
+Fix IAM and re-run the pipeline. Do not use access keys instead.
 
 ### Best practices
 
-Keep first successful STS output in session notes (redact account if required).
+Save the first successful STS output in your run notes (redact the account ID if you must).
 
 ### Security notes
 
-Job logs may contain account IDs — treat as sensitive in public projects.
+Job logs may show account IDs. Treat them as sensitive on public projects.
 
 ---
 
@@ -176,11 +176,11 @@ Job logs may contain account IDs — treat as sensitive in public projects.
 
 ### Goal
 
-Verify `.gitlab-ci.yml`, ``.gitlab-ci.yml` / docs/architecture.md`, and ADR-0006 are on the default branch; runners can use Docker-in-Docker.
+Confirm `.gitlab-ci.yml`, ``.gitlab-ci.yml` / docs/architecture.md`, and ADR-0006 are on the default branch, and runners support Docker-in-Docker.
 
 ### Why this step is required
 
-Missing files or DinD-incapable runners block build/scan/sign.
+Missing files or runners without DinD block build, scan, and sign jobs.
 
 ### Commands
 
@@ -202,11 +202,11 @@ grep -n 'gitops/envs/dev' .gitlab-ci.yml
 | Also | Settings → CI/CD → Token Access / job token permissions — allow pushing to this project + creating MRs |
 | Verification | Pipeline appears on commit to default branch |
 
-Enable CI_JOB_TOKEN push + MR API as required by your GitLab version (Project → Settings → CI/CD → Job token permissions / Limit access).
+Turn on CI_JOB_TOKEN push and MR API support for your GitLab version (Project → Settings → CI/CD → Job token permissions / Limit access).
 
 ### Expected output
 
-Files present; no kubectl/argocd deploy usage; runners ready.
+Required files exist. No kubectl or argocd deploy commands in CI. Runners are ready.
 
 ### Validation
 
@@ -223,15 +223,15 @@ grep -E 'TRIVY_VERSION: \"0.71.0\"|COSIGN_VERSION: \"2.4' .gitlab-ci.yml
 
 ### Recovery
 
-Fix runner/token settings before Step 10.4.
+Fix runner and job token settings before Step 10.4.
 
 ### Best practices
 
-Protect `main` so only reviewed MRs merge digest changes.
+Protect `main` so digest MRs merge only after review.
 
 ### Security notes
 
-Review `.gitlab-ci.yml` in MR like production code.
+Review `.gitlab-ci.yml` in an MR the same way you review production code.
 
 ---
 
@@ -239,11 +239,11 @@ Review `.gitlab-ci.yml` in MR like production code.
 
 ### Goal
 
-Execute pipeline through scan; CRITICAL findings must fail the job.
+Run the pipeline through the scan stage. CRITICAL findings must fail the scan job.
 
 ### Why this step is required
 
-Supply-chain gate before signing and GitOps MR.
+You need a supply-chain check before signing and opening the GitOps MR.
 
 ### Commands
 
@@ -268,7 +268,7 @@ trivy image --severity CRITICAL --exit-code 1 --ignore-unfixed "${IMAGE}"
 
 ### Expected output
 
-Scan jobs pass (or fail correctly on CRITICAL — fix upstream/base before continuing).
+Scan jobs pass, or fail on CRITICAL as expected. Fix the upstream or base image before you continue.
 
 ### Validation
 
@@ -283,7 +283,7 @@ All `scan` matrix jobs succeeded for the seven services.
 
 ### Recovery
 
-Address CVEs or pin a fixed upstream; re-run pipeline.
+Fix CVEs or pin a patched upstream, then re-run the pipeline.
 
 ### Best practices
 
@@ -299,11 +299,11 @@ Keep Trivy at **0.71.0** per `.gitlab-ci.yml` pins / module READMEs.
 
 ### Goal
 
-Confirm sign jobs succeed using `SIGSTORE_ID_TOKEN` (no cosign key variables).
+Sign jobs finish using `SIGSTORE_ID_TOKEN` (no cosign key variables).
 
 ### Why this step is required
 
-ADR-0006 keyless signing is the locked supply-chain control.
+ADR-0006 requires keyless signing for this supply-chain control.
 
 ### Commands
 
@@ -320,7 +320,7 @@ ADR-0006 keyless signing is the locked supply-chain control.
 
 ### Expected output
 
-Each service image signed in the registry/Rekor flow without local keys.
+Each service image is signed through the registry and Rekor flow. No local signing keys.
 
 ### Validation
 
@@ -339,15 +339,15 @@ Optional verify (from workstation with cosign 2.4.x):
 
 ### Recovery
 
-Fix OIDC token; re-run sign. Do not switch to static keys without a new ADR.
+Fix the OIDC token setup and re-run sign jobs. Do not move to static keys without a new ADR.
 
 ### Best practices
 
-Keep cosign **2.4.x** pinned in CI variables section.
+Keep cosign **2.4.x** pinned in the CI variables section.
 
 ### Security notes
 
-Keyless signatures are tied to GitLab identity — protect who can run pipelines on `main`.
+Keyless signatures bind to GitLab identity. Restrict who can run pipelines on `main`.
 
 ---
 
@@ -355,11 +355,11 @@ Keyless signatures are tied to GitLab identity — protect who can run pipelines
 
 ### Goal
 
-The gitops job opens an MR updating only `image.digest` under `gitops/envs/dev/values/*.yaml`.
+The gitops job opens an MR that updates only `image.digest` in `gitops/envs/dev/values/*.yaml`.
 
 ### Why this step is required
 
-This is the sole CI→cluster path: merge MR → Argo reconciles.
+This is the only CI path to the cluster: merge the MR, then Argo reconciles.
 
 ### Commands
 
@@ -378,7 +378,7 @@ This is the sole CI→cluster path: merge MR → Argo reconciles.
 
 ### Expected output
 
-MR with digest-only changes; no Terraform/Helm chart/prod path edits.
+MR contains digest-only changes. No edits under Terraform, Helm charts, or prod paths.
 
 ### Validation
 
@@ -398,11 +398,11 @@ git diff origin/main... --name-only
 
 ### Recovery
 
-Close bad MR; fix CI; re-run.
+Close a bad MR, fix CI, and re-run the pipeline.
 
 ### Best practices
 
-Merge digest MR; confirm Argo syncs `*-dev` apps.
+Merge the digest MR and confirm Argo syncs `*-dev` apps.
 
 ### Security notes
 
@@ -414,11 +414,11 @@ Merge digest MR; confirm Argo syncs `*-dev` apps.
 
 ### Goal
 
-Prove pipeline definition and jobs do not deploy to Kubernetes/Argo.
+Confirm `.gitlab-ci.yml` and job scripts do not deploy to Kubernetes or Argo.
 
 ### Why this step is required
 
-Hard rule / ADR-0001 enforcement.
+This enforces ADR-0001: CI must not deploy to the cluster.
 
 ### Commands
 
@@ -431,11 +431,11 @@ grep -nE 'kubectl|argocd|helm upgrade --install|aws eks update-kubeconfig' .gitl
 
 ### GUI instructions (if applicable)
 
-Review all job scripts in the successful pipeline — no cluster API calls.
+Read job scripts in a green pipeline. There should be no cluster API calls.
 
 ### Expected output
 
-No matches for forbidden deploy tools in `.gitlab-ci.yml`.
+`.gitlab-ci.yml` has no forbidden deploy commands.
 
 ### Validation
 
@@ -449,15 +449,15 @@ Checklist item signed off in session notes.
 
 ### Recovery
 
-Revert CI changes immediately.
+Revert the CI change immediately.
 
 ### Best practices
 
-Add CI contract link in MR templates.
+Link the CI contract in MR templates.
 
 ### Security notes
 
-Cluster credentials must not appear as CI variables.
+Do not store cluster credentials in CI variables.
 
 ---
 
@@ -465,11 +465,11 @@ Cluster credentials must not appear as CI variables.
 
 ### Goal
 
-Confirm digest CI path end-to-end.
+Confirm the digest CI flow works end to end.
 
 ### Why this step is required
 
-Topic 11 promotion assumes digests arrive in `dev` via MR.
+Topic 11 expects digests in `dev` from merged MRs.
 
 ### Commands
 
@@ -499,25 +499,25 @@ All checklist items pass.
 
 ### Common problems
 
-Argo not picking digests — check Application sync and Kyverno.
+If Argo does not pick up digests, check Application sync status and Kyverno.
 
 ### Recovery
 
-Fix GitOps values; re-sync apps; do not kubectl set image.
+Fix GitOps values and re-sync apps. Do not run `kubectl set image`.
 
 ### Best practices
 
-Keep one successful pipeline URL as evidence for Topic 13.
+Keep a link to one successful pipeline run for Topic 13.
 
 ### Security notes
 
-Confirm CI role still lacks EKS deploy permissions after any IAM changes.
+After any IAM change, confirm the CI role still has no EKS deploy permissions.
 
 ---
 
 ## Topic validation (end-to-end)
 
-Topic 10 is complete when Step 10.8 checklist passes.
+Topic 10 is done when the Step 10.8 checklist is complete.
 
 **Cost check:** ECR storage grows with `ci-<sha>` tags — lifecycle policy retains last 20 (Topic 04).
 
@@ -538,4 +538,4 @@ Topic 10 is complete when Step 10.8 checklist passes.
 
 **[11 — Promotion](11-promotion.md)** (next).
 
-Human MRs copy digests `dev → stage → prod` with CODEOWNERS on prod.
+Use human MRs to copy digests `dev → stage → prod`. CODEOWNERS applies on prod.

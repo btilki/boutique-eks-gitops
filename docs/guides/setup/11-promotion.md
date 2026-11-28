@@ -10,18 +10,18 @@ Related: [CODEOWNERS](../../../CODEOWNERS) · ADR [0001](../../adr/0001-digest-o
 
 ## Topic goal
 
-Operationalize human promotion of digests `dev → stage → prod` with CODEOWNERS on prod paths, **manual Argo sync for production**, and a documented rollback via `git revert`.
+Promote digests from `dev` to `stage` to `prod` with human review: CODEOWNERS on prod paths, **manual Argo sync for production**, and rollback written down via `git revert`.
 
 ## Why this topic is required
 
-Without governed promotion, digests can skip stage or reach prod without `@btilki` review — defeating the manual-sync safety model.
+Without governed promotion, digests can skip stage or reach prod without `@btilki` review. That breaks the manual-sync safety model.
 
 ## Before you begin
 
 - Dev Boutique healthy on current digests (Topic 09–10).
-- You can create MRs; `@btilki` can approve (or you are `@btilki`).
+- You can open MRs; `@btilki` can approve (or you are `@btilki`).
 - Argo UI/CLI access for manual prod sync.
-- Topic 11 docs present on `main`.
+- Topic 11 docs on `main`.
 
 **Idempotent:** Re-reading docs is safe. Promote MRs are normal Git operations.
 
@@ -31,11 +31,11 @@ Without governed promotion, digests can skip stage or reach prod without `@btilk
 
 ### Goal
 
-Read and accept [deployment guide](../deployment.md) as the digest-copy contract.
+Read [deployment guide](../deployment.md) and use it as the digest-copy contract.
 
 ### Why this step is required
 
-Reviewers and releasers need one shared checklist before touching stage/prod.
+Everyone who promotes needs the same checklist before changing stage or prod.
 
 ### Commands
 
@@ -52,7 +52,7 @@ N/A — read the doc in your editor or GitLab.
 
 ### Expected output
 
-You can state: digest-only MRs; stage before prod; prod CODEOWNERS + manual Argo sync.
+You can explain: digest-only MRs; stage before prod; prod CODEOWNERS and manual Argo sync.
 
 ### Validation
 
@@ -76,7 +76,7 @@ Link `docs/guides/deployment.md` in GitLab MR description templates.
 
 ### Security notes
 
-Promotion is a privileged act — keep MR review required on `main`.
+Promotion is sensitive — keep MR review required on `main`.
 
 ---
 
@@ -88,7 +88,7 @@ Read [`docs/operations.md`](../../operations.md) and confirm `git revert` is the
 
 ### Why this step is required
 
-Incidents need a rehearsable undo that preserves Git as source of truth.
+When something breaks, you need a repeatable undo that keeps Git as the source of truth.
 
 ### Commands
 
@@ -138,7 +138,7 @@ Make GitLab require `@btilki` approval for changes under `gitops/envs/prod/**`.
 
 ### Why this step is required
 
-Without branch protection + code owner approval, `CODEOWNERS` is advisory only.
+Without branch protection and code owner approval, `CODEOWNERS` is advisory only.
 
 ### Commands
 
@@ -178,7 +178,7 @@ A test MR that only touches `gitops/envs/prod/values/frontend.yaml` shows Code o
 
 ### Validation
 
-Create a dry-run MR (do not merge) editing a prod digest comment/space, confirm UI blocks merge without code owner approval — then close the MR.
+Open a dry-run MR (do not merge) that edits a prod digest comment or spacing. Confirm the UI blocks merge without code owner approval, then close the MR.
 
 ### Common problems
 
@@ -197,7 +197,7 @@ Keep CODEOWNERS path rules narrow (`/gitops/envs/prod/`) so stage/dev are not bl
 
 ### Security notes
 
-Do not add broad owners that dilute prod accountability.
+Do not add broad owners that weaken prod accountability.
 
 ---
 
@@ -205,11 +205,11 @@ Do not add broad owners that dilute prod accountability.
 
 ### Goal
 
-Execute a real `dev → stage` digest promote MR and confirm Argo + HTTPS.
+Run a real `dev → stage` digest promote MR and confirm Argo and HTTPS.
 
 ### Why this step is required
 
-Proves the promotion path before touching prod.
+Proves promotion works before you touch prod.
 
 ### Commands
 
@@ -261,7 +261,7 @@ Promote all services together for the first proof; later allow partial promotes.
 
 ### Security notes
 
-Still no cluster credentials in CI for this step — human Git + Argo only.
+Still no cluster credentials in CI for this step — human Git and Argo only.
 
 ---
 
@@ -269,11 +269,11 @@ Still no cluster credentials in CI for this step — human Git + Argo only.
 
 ### Goal
 
-Execute `stage → prod` digest MR with `@btilki` approval, then manually sync prod apps.
+Run `stage → prod` digest MR with `@btilki` approval, then manually sync prod apps.
 
 ### Why this step is required
 
-Production must not auto-reconcile; manual sync is the final gate (FR-03/FR-08).
+Production must not auto-reconcile. Manual sync is the final gate (FR-03/FR-08).
 
 ### Commands
 
@@ -329,11 +329,11 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://boutique.biroltilki.art
 
 ### Best practices
 
-Record MR URL + sync time for Topic 13 evidence.
+Record the MR URL and sync time for Topic 13 readiness notes.
 
 ### Security notes
 
-Enabling prod auto-sync is a **reference severity issue**.
+Turning on prod auto-sync is a serious mistake for this reference.
 
 ---
 
@@ -341,11 +341,11 @@ Enabling prod auto-sync is a **reference severity issue**.
 
 ### Goal
 
-Confirm promotion + rollback docs and one successful stage+prod path.
+Confirm promotion and rollback docs and one successful stage+prod path.
 
 ### Why this step is required
 
-Topic 12 canaries assume stage/prod digests are promotable under governance.
+Topic 12 assumes stage and prod digests promote under these rules.
 
 ### Commands
 

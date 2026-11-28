@@ -211,7 +211,7 @@ Default-branch CI opens a **dev** digest MR after Trivy and cosign. People promo
 
 | Choice | Upside | Downside |
 |--------|--------|----------|
-| One cluster, three namespaces ([ADR-0002](adr/0002-single-cluster-namespaces.md)) | Lower cost for a portfolio demo | Weaker isolation than separate clusters or accounts |
+| One cluster, three namespaces ([ADR-0002](adr/0002-single-cluster-namespaces.md)) | Lower cost for a short reference | Weaker isolation than separate clusters or accounts |
 | One NAT gateway | Cheaper egress | If that AZ egress fails, outbound traffic suffers |
 | Metrics/logs on the cluster ([ADR-0005](adr/0005-observability-on-cluster.md)) | Dashboards live in Git | You run retention, size, and alert routing yourself |
 | Digest-only + Kyverno | Strong “what image is this?” story | You need real digests in ECR before the loop works |

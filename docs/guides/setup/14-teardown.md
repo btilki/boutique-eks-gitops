@@ -7,30 +7,30 @@ Creates / owns: [`docs/runbooks/teardown.md`](../../runbooks/teardown.md); evide
 Milestone 4 — Clean teardown  
 Related: [cost model](../../architecture.md#key-trade-offs) · [Setup guide](README.md) · [Runbook](../../runbooks/teardown.md)
 
-> Reference already torn down. Topic 14 was executed; AWS billables from this reference are gone. Use this topic on a new rebuild after Milestone 3 (or when aborting an in-flight run). Live step order: [runbook](../../runbooks/teardown.md). Keep teardown evidence notes in this topic (and Topic 13 sign-off) as you go.
+> This reference is already torn down. Topic 14 ran once; billable AWS resources from that build are gone. Use this topic on the next build after Milestone 3, or when you abort mid-run. Live step order: [runbook](../../runbooks/teardown.md). Keep teardown evidence in this topic (and Topic 13 sign-off) as you work.
 
 ---
 
 ## Topic goal
 
-Decommission the reference in a fixed order so **no orphan billables** remain: GitOps prune (ALBs) → confirm edge cleanup → `terraform destroy` → optional state backend → orphan audit.
+Tear down the reference in a fixed order so **no orphan billables** stay behind: GitOps prune (ALBs) → confirm edge cleanup → `terraform destroy` → optional state backend → orphan audit.
 
 ## Why this topic is required
 
-FR-11 / cost guardrail: short references must destroy immediately after tests. **Leaving EKS + NAT + ALBs running** is the largest cost and attack-surface failure mode.
+FR-11 and the cost guardrail say short references must go away right after tests. **Leaving EKS, NAT, and ALBs running** is the biggest cost mistake and widens what attackers can hit.
 
 ## Before you begin
 
-- Milestone 3 complete, or you are aborting early (still use this order from the furthest topic reached).
-- AWS admin credentials; `terraform/backend.hcl` and `terraform/envs/prod/terraform.tfvars` available locally.
-- Argo / kubeconfig still work until cluster destroy (keep a terminal ready).
-- Read [`docs/runbooks/teardown.md`](../../runbooks/teardown.md) once end-to-end.
+- Milestone 3 is done, or you are aborting early (still follow this order from the furthest topic you reached).
+- AWS admin credentials; `terraform/backend.hcl` and `terraform/envs/prod/terraform.tfvars` on your machine.
+- Argo and kubeconfig work until the cluster is destroyed (keep a terminal open).
+- Read [`docs/runbooks/teardown.md`](../../runbooks/teardown.md) once end to end.
 
-Destructive: this topic deletes the cluster and network. Repo docs remain; rebuild = re-apply from Topic 03/04.
+This topic deletes the cluster and network. Repo docs stay; a rebuild starts again at Topic 03/04.
 
-Cost: goal is to stop hourly EKS / NAT / ALB charges. Confirm next-day bill if needed.
+**Cost:** You want hourly EKS, NAT, and ALB charges to stop. Check the next-day bill if you need proof.
 
-Idempotent: re-running destroy on empty state should plan zero resources; safe to re-audit.
+**Idempotent:** Running destroy again on empty state should plan zero resources. Re-running the audit is safe.
 
 ---
 
@@ -38,11 +38,11 @@ Idempotent: re-running destroy on empty state should plan zero resources; safe t
 
 ### Goal
 
-Disable schedules that recreate load; delete Boutique + platform Ingress paths so AWS Load Balancers and Target Groups release **before `terraform destroy`**.
+Turn off schedules that recreate load. Delete Boutique and platform Ingress paths so AWS load balancers and target groups release **before `terraform destroy`**.
 
 ### Why this step is required
 
-Destroying the VPC while controller-managed ALBs exist fails or orphans ELBv2/ENIs.
+If the VPC is destroyed while controller-managed ALBs still exist, destroy fails or leaves orphan ELBv2 objects and ENIs.
 
 ### Commands
 
@@ -79,7 +79,7 @@ kubectl -n argocd get applications
 kubectl get ingress -A
 ```
 
-Expected duration: 3–15 minutes for ALB deletion after Ingress removal.
+Usually 3–15 minutes for ALB deletion after Ingress removal.
 
 ### GUI instructions (if applicable)
 
@@ -91,7 +91,7 @@ Expected duration: 3–15 minutes for ALB deletion after Ingress removal.
 
 ### Expected output
 
-No Boutique/Grafana/Argo Ingress objects (or only terminating); ALB count for this VPC trending to zero.
+No Boutique, Grafana, or Argo Ingress objects (or only terminating ones). ALB count for this VPC should head to zero.
 
 ### Validation
 
@@ -111,15 +111,15 @@ aws elbv2 describe-load-balancers --region "$AWS_REGION" \
 
 ### Recovery
 
-Do **not** start `terraform destroy` until Ingress/ALB situation is understood.
+Do **not** start `terraform destroy` until you understand the Ingress and ALB situation.
 
 ### Best practices
 
-Prefer ApplicationSet delete over one-by-one when many apps exist.
+When many apps exist, delete ApplicationSets instead of one-by-one.
 
 ### Security notes
 
-You still have cluster-admin until destroy — treat the window as sensitive.
+You still have cluster-admin until destroy finishes. Treat that window as sensitive.
 
 ---
 
@@ -127,11 +127,11 @@ You still have cluster-admin until destroy — treat the window as sensitive.
 
 ### Goal
 
-AWS-side pre-check so Terraform destroy is not blocked by load balancer ENIs.
+Check AWS before Terraform destroy so load balancer ENIs do not block the run.
 
 ### Why this step is required
 
-Stuck ENIs in subnets are a common destroy failure for EKS/VPC.
+ENIs stuck in subnets are a common reason EKS/VPC destroy fails.
 
 ### Commands
 
@@ -151,7 +151,7 @@ aws ec2 describe-network-interfaces --region "$AWS_REGION" \
   --output table
 ```
 
-If ALBs still `active`, delete them (and dependent TGs) in Console or CLI after confirming they belong to this reference.
+If ALBs are still `active`, delete them (and dependent TGs) in the Console or CLI after you confirm they belong to this reference.
 
 ### GUI instructions (if applicable)
 
@@ -163,7 +163,7 @@ If ALBs still `active`, delete them (and dependent TGs) in Console or CLI after 
 
 ### Expected output
 
-Empty (or documented) ELBv2 list for the reference VPC.
+Empty ELBv2 list for the reference VPC, or leftovers you document.
 
 ### Validation
 
@@ -182,15 +182,15 @@ aws elbv2 describe-load-balancers --region "$AWS_REGION" \
 
 ### Recovery
 
-Manual ELBv2 delete; wait 2–5 minutes; re-list ENIs.
+Delete ELBv2 manually, wait 2–5 minutes, list ENIs again.
 
 ### Best practices
 
-Paste VPC ID and final ELB list into Topic 14 evidence notes.
+Paste VPC ID and the final ELB list into Topic 14 evidence notes.
 
 ### Security notes
 
-Do not delete ALBs from unrelated VPCs/accounts.
+Do not delete ALBs in other VPCs or accounts.
 
 ---
 
@@ -198,11 +198,11 @@ Do not delete ALBs from unrelated VPCs/accounts.
 
 ### Goal
 
-Destroy EKS, node groups, NAT, VPC, IAM roles/OIDC, ECR (as coded), ACM resources managed by Terraform, etc.
+Destroy EKS, node groups, NAT, VPC, IAM roles/OIDC, ECR (as coded), ACM resources managed by Terraform, and the rest of the foundation stack.
 
 ### Why this step is required
 
-This is the primary cost stop for control plane, nodes, and NAT.
+This step stops most cost: control plane, nodes, and NAT.
 
 ### Commands
 
@@ -220,7 +220,7 @@ terraform apply destroy.tfplan
 echo "destroy exit: $?"
 ```
 
-Expected duration: 15–40 minutes. **Do not interrupt** mid-apply casually.
+Often 15–40 minutes. **Do not interrupt** apply casually.
 
 ### GUI instructions (if applicable)
 
@@ -232,7 +232,7 @@ Expected duration: 15–40 minutes. **Do not interrupt** mid-apply casually.
 
 ### Expected output
 
-`Apply complete` / destroy finished with zero errored resources (or only documented manual leftovers).
+`Apply complete` or destroy finished with no errored resources (or only manual leftovers you document).
 
 ### Validation
 
@@ -253,15 +253,15 @@ terraform -chdir=terraform/envs/prod state list 2>/dev/null || echo "state empty
 
 ### Recovery
 
-Fix blocker; `terraform destroy` again (idempotent toward empty).
+Fix the blocker, then run `terraform destroy` again (safe toward empty).
 
 ### Best practices
 
-Keep `destroy.tfplan` artifact until Topic 14 evidence notes signed (local only).
+Keep the `destroy.tfplan` file until Topic 14 evidence notes are signed (local only).
 
 ### Security notes
 
-Destroy removes IRSA/CI roles — expected. Rotate any SMTP secrets used for the reference if the mailbox is shared.
+Destroy removes IRSA and CI roles — expected. Rotate any SMTP secrets used for the reference if the mailbox is shared.
 
 ---
 
@@ -269,11 +269,11 @@ Destroy removes IRSA/CI roles — expected. Rotate any SMTP secrets used for the
 
 ### Goal
 
-Choose retain empty backend vs delete bucket + DynamoDB table. **Never do this before Step 14.3 succeeds.**
+Choose whether to keep an empty backend or delete the bucket and DynamoDB table. **Do this only after Step 14.3 succeeds.**
 
 ### Why this step is required
 
-State backend is cheap but still an account resource; deleting it early loses the destroy audit trail mid-flight.
+The state backend is cheap but still an account resource. Deleting it early drops your destroy audit trail mid-run.
 
 ### Commands
 
@@ -302,7 +302,7 @@ echo "Retaining TF state backend — document in Topic 14 evidence notes"
 
 ### Expected output
 
-Topic 14 evidence notes records Option A or B with resource names.
+Topic 14 evidence notes record Option A or B with resource names.
 
 ### Validation
 
@@ -321,7 +321,7 @@ Topic 14 evidence notes records Option A or B with resource names.
 
 ### Recovery
 
-Leave backend retained; continue orphan audit.
+Leave the backend retained and continue the orphan audit.
 
 ### Best practices
 
@@ -329,7 +329,7 @@ Prefer retain for 24–48h after destroy, then delete if unused.
 
 ### Security notes
 
-State may contain resource IDs — treat retained buckets as sensitive.
+State may hold resource IDs. Treat retained buckets as sensitive.
 
 ---
 
@@ -337,11 +337,11 @@ State may contain resource IDs — treat retained buckets as sensitive.
 
 ### Goal
 
-Prove no EKS cluster, no reference NAT, no stray ALBs, no running node instances; document ECR/ACM/Route53 choices.
+Show there is no EKS cluster, no reference NAT, no stray ALBs, and no running node instances. Document choices for ECR, ACM, and Route53.
 
 ### Why this step is required
 
-Milestone 4 validation criteria require explicit AWS checks, not “terraform said ok”.
+Milestone 4 needs explicit AWS checks, not only “terraform said ok”.
 
 ### Commands
 
@@ -383,7 +383,7 @@ echo "=== Route53 boutique records (spot-check) ==="
 
 ### Expected output
 
-Cluster absent; NAT/ALB clean for this reference; leftovers listed with disposition (delete later / accept).
+Cluster gone; NAT and ALB clean for this reference; any leftovers listed with what you will do (delete later or accept).
 
 ### Validation
 
@@ -399,7 +399,7 @@ Checklist Topic 14 evidence notes rows all addressed.
 
 ### Recovery
 
-Document and clear leftovers before Milestone 4 is complete.
+Document leftovers and clear them before Milestone 4 is complete.
 
 ### Best practices
 
@@ -407,7 +407,7 @@ Screenshot or paste CLI output into your Topic 14 evidence notes.
 
 ### Security notes
 
-Remove unused ACM certs only if unused elsewhere; do not delete certs for other apps on `biroltilki.art` without care.
+Remove unused ACM certs only if nothing else uses them. Do not delete certs for other apps on `biroltilki.art` without checking.
 
 ---
 
@@ -415,7 +415,7 @@ Remove unused ACM certs only if unused elsewhere; do not delete certs for other 
 
 ### Goal
 
-Complete Topic 14 evidence notes; declare reference closed (bill stopped / residuals documented).
+Finish Topic 14 evidence notes and declare the reference closed (bill stopped or residuals documented).
 
 ### Why this step is required
 
@@ -459,15 +459,15 @@ test -f docs/guides/setup/14-teardown.md
 
 ### Recovery
 
-Return to 14.5; fix; re-sign.
+Return to 14.5, fix issues, sign again.
 
 ### Best practices
 
-Note destroy UTC timestamp for cost discussions.
+Note destroy UTC timestamp for cost follow-up.
 
 ### Security notes
 
-Revoke temporary AWS keys used for the reference if any were created (prefer SSO/OIDC only).
+Revoke temporary AWS keys created for the reference if any (prefer SSO/OIDC only).
 
 ---
 
@@ -481,7 +481,7 @@ Revoke temporary AWS keys used for the reference if any were created (prefer SSO
 | Topic 14 evidence notes | Filled |
 | ROADMAP | Phase 11 ✅ |
 
-**Cost check:** Hourly EKS/NAT/ALB should stop. Spot-check Cost Explorer next day if required.
+**Cost check:** Hourly EKS/NAT/ALB should stop. Spot-check Cost Explorer the next day if you need confirmation.
 
 ---
 
@@ -497,15 +497,15 @@ Revoke temporary AWS keys used for the reference if any were created (prefer SSO
 
 ## Early abort path
 
-If stopping after Topics 04–12 without Milestone 3: **still run Steps 14.1→14.6** from the furthest resources created. Skip checklist Milestone 3; still fill Topic 14 evidence notes.
+If you stop after Topics 04–12 without Milestone 3, **still run Steps 14.1→14.6** from the furthest resources you created. Skip checklist Milestone 3; still fill Topic 14 evidence notes.
 
 ---
 
 ## What you achieved
 
-- Ordered decommission without orphan billables
+- Ordered teardown without orphan billables
 - Milestone 4 evidence in Topic 14 evidence notes
-- Reference closed (repo retained for rebuild)
+- Reference closed (repo kept for rebuild)
 
 ## Next
 

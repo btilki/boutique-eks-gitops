@@ -11,8 +11,8 @@ Validation helpers and fixtures. **Not** a substitute for [setup topics 01–14]
 ## Local / CI entry points
 
 ```bash
-make lint          # terraform fmt -check + portfolio doc spines
-make docs-check    # portfolio docs, setup 01–14, ADRs, runbooks, key repo files
+make lint          # terraform fmt -check + doc spines
+make docs-check    # docs tree, setup 01–14, ADRs, runbooks, key repo files
 
 # Helm (matches GitLab test stage)
 helm lint charts/frontend charts/cartservice charts/redis charts/checkoutservice \

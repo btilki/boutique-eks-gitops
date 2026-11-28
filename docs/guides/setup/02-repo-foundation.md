@@ -1,7 +1,7 @@
 # 02 — Repo foundation
 
 Audience: Implementer  
-Estimated time: 2–3 hours (authoring already done — execution is verify + commit)  
+Estimated time: 2–3 hours (authoring is done; your work is verify and commit)  
 Prerequisites: [01 — Prerequisites](01-prerequisites.md) complete  
 Creates: Repository tree, ADRs 0001–0005, root meta files (CODEOWNERS, gitignore, pre-commit, Makefile), docs/security.md, stub READMEs under `terraform/`, `gitops/`, `charts/`, `tests/`  
 Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0002](../../adr/0002-single-cluster-namespaces.md) · [0003](../../adr/0003-tls-acm-alb.md) · [0004](../../adr/0004-dns-hostname-scheme.md) · [0005](../../adr/0005-observability-on-cluster.md)
@@ -10,11 +10,11 @@ Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0002](../../adr/0
 
 ## Topic goal
 
-Materialize the control-plane repository spine so Topics 03+ have a stable layout, pinned versions, recorded decisions, and lint hooks — without provisioning AWS resources.
+Put the control-plane repo spine in place so Topics 03+ have a stable layout, pinned versions, recorded decisions, and lint hooks. This topic does not create AWS resources.
 
 ## Why this topic is required
 
-Terraform modules, GitOps manifests, and CI need an agreed tree and ADRs before the first `terraform apply`. Skipping foundation leads to path drift, missing CODEOWNERS on prod, and undocumented decisions.
+Terraform modules, GitOps manifests, and CI need an agreed tree and ADRs before the first `terraform apply`. Skipping foundation causes path drift, missing prod CODEOWNERS, and undocumented decisions.
 
 ## Before you begin
 
@@ -24,7 +24,7 @@ Terraform modules, GitOps manifests, and CI need an agreed tree and ADRs before 
 - No `terraform apply` in this topic.
 - Prefer verifying existing files over recreating them by hand.
 
-Idempotent: re-running validation is safe; re-create files only if missing.
+Idempotent: re-running validation is safe. Re-create files only when they are missing.
 
 ---
 
@@ -36,7 +36,7 @@ Confirm the approved repository layout exists on disk.
 
 ### Why this step is required
 
-Later topics write into these paths; missing directories break GitOps and Terraform authoring.
+Later topics write into these paths. Missing directories break GitOps and Terraform work.
 
 ### Commands
 
@@ -141,7 +141,7 @@ Revert `.gitlab-ci.yml` pins / module READMEs to last known good.
 
 ### Best practices
 
-Any pin change requires ADR + Setup Guide update in the same MR.
+Any pin change needs an ADR and a Setup Guide update in the same MR.
 
 ### Security notes
 
@@ -157,7 +157,7 @@ Ensure architecture summary and deep docs are present and marked accepted for im
 
 ### Why this step is required
 
-Setup topics defer design debates to architecture; missing docs force guesswork during apply.
+Setup topics point design questions to architecture docs. Missing docs force guesses during apply.
 
 ### Commands
 
@@ -211,7 +211,7 @@ Confirm accepted ADRs exist for digest-only GitOps, single-cluster namespaces, A
 
 ### Why this step is required
 
-Locked decisions must be citable during later setup without re-litigation.
+Locked decisions must be easy to cite in later setup without reopening debate.
 
 ### Commands
 
@@ -266,7 +266,7 @@ Confirm CODEOWNERS, `.gitignore`, `.pre-commit-config.yaml`, and `Makefile` exis
 
 ### Why this step is required
 
-Prod path ownership, secret exclusion, and lint gates prevent accidental leaks and drift before cloud resources exist.
+Prod path ownership, secret exclusion, and lint gates reduce leaks and drift before any cloud resources exist.
 
 ### Commands
 
@@ -331,7 +331,7 @@ Confirm navigational READMEs and security summary exist.
 
 ### Why this step is required
 
-Onboarding and MR review need entrypoints before modules/charts are filled in.
+Onboarding and MR review need entrypoints before modules and charts are filled in.
 
 ### Commands
 
@@ -389,7 +389,7 @@ Prove foundation complete and ready for remote state authoring/apply.
 
 ### Why this step is required
 
-Topic 03 writes under `terraform/envs/prod/` and must not invent a new root layout.
+Topic 03 writes under `terraform/envs/prod/`. Do not invent a new root layout.
 
 ### Commands
 

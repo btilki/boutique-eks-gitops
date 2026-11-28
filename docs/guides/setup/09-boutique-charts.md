@@ -10,22 +10,22 @@ Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0004](../../adr/0
 
 ## Topic goal
 
-Run the scoped Online Boutique storefront on GitOps digests: charts, env overlays, and a one-time ECR image bootstrap so Argo can sync before the first CI digest pipeline (Topic 10).
+Run the Online Boutique storefront on GitOps digests for this reference. Add Helm charts, env overlays, and a one-time ECR image bootstrap so Argo can sync before the first CI digest pipeline (Topic 10).
 
 ## Why this topic is required
 
-CI only patches digests; it cannot invent first images. Charts must expose `image.repository` + `image.digest`, and ECR must hold bootstrap digests Kyverno will allow until Topic 10 signing kicks in.
+CI only updates digests. It does not create the first images. Charts must expose `image.repository` and `image.digest`. ECR must hold bootstrap digests that Kyverno allows until Topic 10 adds signing.
 
 ## Before you begin
 
-- Topics 06–08 healthy; ACM ARN available.
-- ECR repos exist (Topic 04) including `redis` (added to Terraform list — re-apply `module.ecr` if missing).
-- Docker (or `nerdctl`/`podman`) available to pull upstream Boutique images and push to ECR.
-- Topic 09 files on `main`.
+- Topics 06–08 are healthy; ACM ARN is available.
+- ECR repos exist from Topic 04, including `redis` (add it to the Terraform list and re-apply `module.ecr` if missing).
+- Docker (or `nerdctl` / `podman`) can build or pull images and push to ECR.
+- Topic 09 files are on `main`.
 
-**Cost:** ECR storage + ALB for `dev-boutique` Ingress.
+**Cost:** ECR storage and an ALB for the `dev-boutique` Ingress.
 
-**Idempotent:** Re-push digests and re-sync Argo is safe. **Prod remains manual sync.**
+Idempotent: Re-push digests and re-sync Argo are safe. **Prod stays on manual sync.**
 
 ---
 
@@ -33,11 +33,11 @@ CI only patches digests; it cannot invent first images. Charts must expose `imag
 
 ### Goal
 
-Confirm every chart pins images via `repository` + `digest` (no tags in the rendered Pod spec).
+Check that every chart pins images with `repository` and `digest`. Rendered Pod specs must not use tags.
 
 ### Why this step is required
 
-Kyverno require-digest / ECR allowlist (Topic 07) will block non-compliant Pods.
+Kyverno require-digest and the ECR allowlist from Topic 07 block non-compliant Pods.
 
 ### Commands
 
@@ -55,11 +55,11 @@ done
 
 ### GUI instructions (if applicable)
 
-N/A.
+Not needed.
 
 ### Expected output
 
-Rendered images look like `…@sha256:aaaa…` (placeholder until Step 9.2).
+Rendered images look like `…@sha256:aaaa…` (placeholders until Step 9.2).
 
 ### Validation
 
@@ -77,15 +77,15 @@ test -f gitops/apps/workload-apps/boutique-applicationset.yaml
 
 ### Recovery
 
-Fix chart YAML; do not weaken Kyverno.
+Fix chart YAML. Do not weaken Kyverno.
 
 ### Best practices
 
-Keep `fullnameOverride` equal to service DNS name expected by frontend env vars.
+Set `fullnameOverride` to the service DNS name the frontend env vars expect.
 
 ### Security notes
 
-Never add `:latest` to chart templates.
+Do not add `:latest` to chart templates.
 
 ---
 
@@ -93,11 +93,11 @@ Never add `:latest` to chart templates.
 
 ### Goal
 
-Upstream pull is not available for v0.10.6 — build Online Boutique from GitHub (and Redis from public ECR), push to project ECR, and record digests into env values.
+v0.10.6 is not publicly pullable. Build Online Boutique from GitHub, mirror Redis from public ECR, push to project ECR, and record digests for env values.
 
 ### Why this step is required
 
-First Argo sync needs digests in ECR before GitLab CI exists (locked plan decision).
+The first Argo sync needs digests in ECR before GitLab CI exists. That is intentional for this reference.
 
 ### Commands
 
@@ -158,7 +158,7 @@ echo "redis=${ecr_dig}" | tee -a /tmp/boutique-digests/digests.txt
 cat /tmp/boutique-digests/digests.txt
 ```
 
-**Note:** ECR tag mutability is **IMMUTABLE** in Terraform — `bootstrap` tag can only be pushed once. If re-running, use a new tag (`bootstrap2`) or push by digest-only workflows. Prefer one successful bootstrap.
+**Note:** ECR tag mutability is **IMMUTABLE** in Terraform. You can push the `bootstrap` tag only once. On a re-run, use a new tag (`bootstrap2`) or a digest-only workflow. Aim for one successful bootstrap.
 
 ### GUI instructions (if applicable)
 
@@ -166,7 +166,7 @@ cat /tmp/boutique-digests/digests.txt
 |---------|---------|
 | Platform | AWS Console → ECR |
 | Navigation | Repositories → `boutique-eks-gitops/*` |
-| Verification | Each repo has an image; copy Image digest `sha256:…` |
+| Verification | Each repo has an image. Copy the image digest `sha256:…` |
 
 ### Expected output
 
@@ -189,15 +189,15 @@ wc -l /tmp/boutique-digests/digests.txt
 
 ### Recovery
 
-Do not delete all ECR images casually; push with a new tag and record that digest.
+Do not delete ECR images casually. Push with a new tag and record that digest.
 
 ### Best practices
 
-Save `digests.txt` privately for the commit in Step 9.3.
+Keep `digests.txt` in a private place for the commit in Step 9.3.
 
 ### Security notes
 
-Bootstrap images are not yet CI-signed; Topic 10 adds Sigstore signing for subsequent builds. Kyverno still requires digest + ECR.
+Bootstrap images are not CI-signed yet. Topic 10 adds Sigstore signing for later builds. Kyverno still requires digest and ECR.
 
 ---
 
@@ -205,11 +205,11 @@ Bootstrap images are not yet CI-signed; Topic 10 adds Sigstore signing for subse
 
 ### Goal
 
-Update `gitops/envs/dev/values/*.yaml` with account ID, real digests, and ACM ARN on frontend Ingress.
+Put account ID, real digests, and the ACM ARN on the frontend Ingress into `gitops/envs/dev/values/*.yaml`.
 
 ### Why this step is required
 
-Argo Helm apps read digests only from env overlays.
+Argo Helm apps read digests only from env overlays, not from chart defaults alone.
 
 ### Commands
 
@@ -239,11 +239,11 @@ Commit and push to `main`.
 
 ### GUI instructions (if applicable)
 
-N/A — Git commit/MR as usual.
+Not needed. Commit and open an MR as usual.
 
 ### Expected output
 
-Dev frontend values show real account, real `sha256:…`, ACM ARN, host `dev-boutique.biroltilki.art`.
+Dev frontend values show the real account ID, a real `sha256:…` digest, the ACM ARN, and host `dev-boutique.biroltilki.art`.
 
 ### Validation
 
@@ -261,15 +261,15 @@ Dev frontend values show real account, real `sha256:…`, ACM ARN, host `dev-bou
 
 ### Recovery
 
-Restore values from Git; re-apply digests carefully.
+Restore values from Git and re-apply digests carefully.
 
 ### Best practices
 
-Same digests initially on stage/prod overlays; promotion later copies digests deliberately (Topic 11).
+Use the same digests on stage and prod overlays at first. Topic 11 copies digests on purpose during promotion.
 
 ### Security notes
 
-Account ID in Git is OK for this reference; still no secrets.
+Putting account ID in Git is fine for this reference. Do not commit secrets.
 
 ---
 
@@ -277,11 +277,11 @@ Account ID in Git is OK for this reference; still no secrets.
 
 ### Goal
 
-Ensure stage/prod values exist with same digest pins and correct hostnames (prod not auto-synced).
+Confirm stage and prod value files exist with the same digest pins and correct hostnames. Prod must not use auto-sync.
 
 ### Why this step is required
 
-Promotion MRs only change digests — structure must already exist.
+Promotion MRs only change digests. The overlay structure must already be in place.
 
 ### Commands
 
@@ -293,11 +293,11 @@ grep autoSync gitops/apps/workload-apps/boutique-applicationset.yaml
 
 ### GUI instructions (if applicable)
 
-N/A.
+Not needed.
 
 ### Expected output
 
-stage host `stage-boutique…`; prod host `boutique.biroltilki.art`; prod `autoSync: false`.
+Stage host is `stage-boutique…`. Prod host is `boutique.biroltilki.art`. Prod shows `autoSync: false`.
 
 ### Validation
 
@@ -313,15 +313,15 @@ grep -q 'autoSync: false' gitops/apps/workload-apps/boutique-applicationset.yaml
 
 ### Recovery
 
-Re-copy overlays from the topic delivery; re-run digest substitution.
+Re-copy overlays from the Topic 09 files and run digest substitution again.
 
 ### Best practices
 
-Do not enable prod auto-sync when debugging.
+Leave prod auto-sync off while you are debugging.
 
 ### Security notes
 
-Prod manual sync remains mandatory.
+Prod must stay on manual sync.
 
 ---
 
@@ -329,11 +329,11 @@ Prod manual sync remains mandatory.
 
 ### Goal
 
-Sync ApplicationSet apps for `dev` and prove `https://dev-boutique.biroltilki.art`.
+Sync ApplicationSet apps for `dev` and confirm `https://dev-boutique.biroltilki.art` loads.
 
 ### Why this step is required
 
-Storefront reachability validates charts + Ingress + digests end-to-end.
+A reachable storefront proves charts, Ingress, and digests work together.
 
 ### Commands
 
@@ -354,7 +354,7 @@ dig +short dev-boutique.biroltilki.art
 curl -I --max-time 60 https://dev-boutique.biroltilki.art
 ```
 
-Expected duration: image pulls 2–10 minutes first time.
+First-time image pulls usually take 2–10 minutes.
 
 ### GUI instructions (if applicable)
 
@@ -362,12 +362,12 @@ Expected duration: image pulls 2–10 minutes first time.
 |---------|---------|
 | Platform | Argo CD UI |
 | Navigation | Filter `boutique-env:dev` → SYNC |
-| Verification | Apps Healthy; browser opens storefront |
-| Prod | Leave OutOfSync until manual sync intentionally |
+| Verification | Apps are Healthy. The browser opens the storefront. |
+| Prod | Leave prod OutOfSync until you sync it on purpose. |
 
 ### Expected output
 
-Pods Running in `dev`; HTTPS 200/302 on `dev-boutique.biroltilki.art`.
+Pods are Running in `dev`. HTTPS returns 200 or 302 on `dev-boutique.biroltilki.art`.
 
 ![Online Boutique storefront — `dev-boutique.biroltilki.art`](../../../assets/images/setup/09-boutique-dev-homepage.png)
 
@@ -389,7 +389,7 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://dev-boutique.biroltilki.art
 
 ### Recovery
 
-Fix values; hard refresh app; delete failing pods after policy fix.
+Fix values, hard-refresh the app, and delete failing pods after you fix policy.
 
 ### Best practices
 
@@ -397,7 +397,7 @@ Sync `redis-dev` before `cartservice-dev`.
 
 ### Security notes
 
-Do not sync prod until Topic 11 promotion deliberately.
+Do not sync prod until Topic 11 promotion, and only when you mean to.
 
 ---
 
@@ -405,11 +405,11 @@ Do not sync prod until Topic 11 promotion deliberately.
 
 ### Goal
 
-Confirm Boutique GitOps path ready for digest-only CI.
+Confirm the Boutique GitOps path is ready for digest-only CI.
 
 ### Why this step is required
 
-Topic 10 assumes charts + ECR + env overlays exist.
+Topic 10 assumes charts, ECR images, and env overlays already exist.
 
 ### Commands
 
@@ -422,11 +422,11 @@ kubectl -n argocd get applicationset boutique-workloads
 
 ### GUI instructions (if applicable)
 
-N/A.
+Not needed.
 
 ### Expected output
 
-Checklist complete.
+The Step 9.6 checklist is complete.
 
 ### Validation
 
@@ -439,27 +439,27 @@ Checklist complete.
 
 ### Common problems
 
-Partial pod failures — fix before CI or CI will promote broken digests.
+Fix partial pod failures before CI. Otherwise CI may promote broken digests.
 
 ### Recovery
 
-Stabilize dev; only then proceed to Topic 10.
+Stabilize dev first. Start Topic 10 only after dev is healthy.
 
 ### Best practices
 
-Record digest list in session notes for first CI comparison.
+Note the digest list in your session notes for the first CI comparison.
 
 ### Security notes
 
-Bootstrap images unsigned until Topic 10 — acceptable one-time exception documented in plan.
+Bootstrap images stay unsigned until Topic 10. That is a one-time exception for this reference.
 
 ---
 
 ## Topic validation (end-to-end)
 
-Topic 09 is complete when Step 9.6 checklist passes.
+Topic 09 is done when the Step 9.6 checklist passes.
 
-**Cost check:** Dev ALB + ECR storage active; teardown Topic 14.
+**Cost check:** Dev ALB and ECR storage are running. Tear down in Topic 14.
 
 ---
 
@@ -476,6 +476,6 @@ Topic 09 is complete when Step 9.6 checklist passes.
 
 ## Next step
 
-**[10 — GitLab CI digests](10-gitlab-ci-digest.md)** (next).
+**[10 — GitLab CI digests](10-gitlab-ci-digest.md)**.
 
-CI will rebuild/sign and open MRs that change only `image.digest` under `gitops/envs/dev/values/`.
+CI rebuilds, signs, and opens MRs that change only `image.digest` under `gitops/envs/dev/values/`.

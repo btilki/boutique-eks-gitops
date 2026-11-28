@@ -2,7 +2,7 @@
 
 How to read this page:
 
-- **In the repo** — you can open a file and show a reviewer.
+- **In the repo** — you can open a file and verify it.
 - **Design intent** — we aimed for this, but it may need a rebuild setting, a GitLab admin toggle, or changing a policy from `Audit` to `Enforce`.
 
 Related: [architecture](architecture.md). Decisions: [ADR-0001](adr/0001-digest-only-gitops.md) (CI does not deploy), [0006](adr/0006-cosign-signing-mode.md), [0007](adr/0007-admission-verify-and-sbom.md), [0003](adr/0003-tls-acm-alb.md), [0008](adr/0008-argocd-appprojects-sso.md), [0010](adr/0010-edge-waf-and-falco.md).

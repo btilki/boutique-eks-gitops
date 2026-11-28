@@ -1,6 +1,6 @@
 # Implementation plan (slim)
 
-Optional background for reviewers: **how the build was sequenced**. This is not a rebuild guide.
+Optional background: **how the build was sequenced**. This is not a rebuild guide.
 
 | Need | Go here |
 |------|---------|

@@ -11,11 +11,11 @@ Pins: Argo CD v2.14.x / Helm chart 7.8.14 ([`.gitlab-ci.yml` pins](../../../.git
 
 ## Topic goal
 
-Install Argo CD as the GitOps reconciler: connect the GitLab repo and wire app-of-apps so platform components and env namespaces sync from Git — with **prod manual sync only**.
+Install Argo CD as the GitOps reconciler. Connect the GitLab repo and wire app-of-apps so platform components and env namespaces sync from Git. **Prod uses manual sync only**.
 
 ## Why this topic is required
 
-Topics 07–14 assume Argo reconciles desired state from this repository. Without Argo (and without the prod manual-sync guardrail), digest promotion and CODEOWNERS cannot be enforced operationally.
+Topics 07–14 assume Argo reconciles desired state from this repository. Without Argo and without prod manual sync, you cannot enforce digest promotion and CODEOWNERS in practice.
 
 ## Before you begin
 
@@ -24,7 +24,7 @@ Topics 07–14 assume Argo reconciles desired state from this repository. Withou
 - You have a GitLab Project Access Token or Deploy Token with `read_repository` (and `write` only if you choose HTTPS write — read is enough for Argo pull).
 - Files for Topic 06 present.
 
-Idempotent: Helm upgrade and re-applying Applications are safe. **Do not** enable automated sync on prod.
+Idempotent: Helm upgrade and re-applying Applications are safe. **Do not** turn on automated sync for prod.
 
 ---
 
@@ -110,7 +110,7 @@ Reach https://argocd.boutique.biroltilki.art and log in as `admin`.
 
 ### Why this step is required
 
-Operators need UI/CLI access for prod manual sync later.
+Operators need UI or CLI access for prod manual sync later.
 
 ### Commands
 
@@ -186,7 +186,7 @@ Let Argo CD clone this GitLab repository (HTTPS or SSH) without storing the toke
 
 ### Why this step is required
 
-Root app and ApplicationSets cannot sync private repos without credentials.
+The root app and ApplicationSets cannot sync private repos without credentials.
 
 ### Commands
 
@@ -281,7 +281,7 @@ Create the `root` Application that syncs `gitops/apps`.
 
 ### Why this step is required
 
-ApplicationSets for platform and workloads are loaded through the root app hierarchy.
+ApplicationSets for platform and workloads load through the root app hierarchy.
 
 ### Commands
 
@@ -367,7 +367,7 @@ Platform Helm releases move under Argo; env namespaces become GitOps-managed.
 
 ### Phase 12 AppProjects (required on rebuild)
 
-Child Applications use named projects `boutique-platform` / `boutique-workloads` (Topic 17). Those AppProjects must exist before other apps reconcile, or Argo reports invalid project.
+Child Applications use projects `boutique-platform` and `boutique-workloads` (Topic 17). Those AppProjects must exist before other apps reconcile. Otherwise Argo reports an invalid project.
 
 ```bash
 # Sync AppProjects first (wave 5) — or apply from Git:
@@ -459,7 +459,7 @@ For this repo’s ApplicationSets that means:
 
 ### Why this step is required
 
-Locked production safety: CODEOWNERS + manual sync (plan FR-03).
+Locked production safety: CODEOWNERS plus manual sync (plan FR-03).
 
 ### Commands
 
@@ -513,7 +513,7 @@ Screenshot or save jsonpath output as evidence for Topic 13 checklist.
 
 ### Security notes
 
-Enabling prod auto-sync is a severity incident for this reference — **treat as a config error**.
+Turning on prod auto-sync is a serious config error for this reference — **fix it immediately**.
 
 ---
 
@@ -525,7 +525,7 @@ Confirm Argo control plane and GitOps hierarchy are ready for security baseline 
 
 ### Why this step is required
 
-Topic 07 adds Kyverno/ESO via the same platform ApplicationSet pattern (wave 20).
+Topic 07 adds Kyverno and ESO via the same platform ApplicationSet pattern (wave 20).
 
 ### Commands
 
@@ -578,7 +578,7 @@ Confirm CI still has no kubeconfig deploy path (ADR-0001).
 
 Topic 06 is complete when Step 6.7 checklist passes.
 
-**Cost check:** Argo UI ALB shares ingress pattern; no extra NAT. Leave Argo running for subsequent topics.
+**Cost check:** The Argo UI uses the same ingress pattern. No extra NAT. Leave Argo running for later topics.
 
 ---
 

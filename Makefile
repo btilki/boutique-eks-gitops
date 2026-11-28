@@ -6,11 +6,11 @@
 
 help:
 	@echo "Targets:"
-	@echo "  make lint       - terraform fmt -check (when .tf files exist) + portfolio doc spines"
-	@echo "  make docs-check - verify portfolio docs tree, setup 01–14, ADRs, runbooks, key repo files"
+	@echo "  make lint       - terraform fmt -check (when .tf files exist) + doc spines"
+	@echo "  make docs-check - verify docs tree, setup 01–14, ADRs, runbooks, key repo files"
 
 lint:
-	@echo "==> portfolio doc spines"
+	@echo "==> doc spines"
 	@test -f README.md
 	@test -f LICENSE
 	@test -f docs/architecture.md

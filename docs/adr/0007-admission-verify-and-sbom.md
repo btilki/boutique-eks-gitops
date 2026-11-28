@@ -2,7 +2,7 @@
 
 - Status: Accepted (scaffold)  
 - Date: 2026-07-25  
-- Setup: Topic 15 (scaffold; not in portfolio setup 01–14)  
+- Setup: Topic 15 (scaffold; not in setup topics 01–14)  
 - Supersedes follow-up in: [ADR-0006](0006-cosign-signing-mode.md)
 
 ## Context

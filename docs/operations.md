@@ -89,7 +89,7 @@ Admission and supply chain during incidents: [security](security.md).
 
 **Design intent:** Remote state in S3/DynamoDB (see `terraform/backend.hcl.example`). Keep backend access safe separately. Destroy order is in the teardown runbook.
 
-This portfolio project does **not** claim RTO/RPO numbers.
+This reference project does **not** claim RTO/RPO numbers.
 
 ## Runbooks index
 

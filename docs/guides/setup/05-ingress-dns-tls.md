@@ -11,11 +11,11 @@ Milestone: M1 — Cluster reachable (HTTPS smoke)
 
 ## Topic goal
 
-Expose HTTPS on boutique DNS via ACM and an ALB, with external-dns managing records and TLS terminating on the load balancer — proving the ingress path before Argo CD (Topic 06).
+Expose HTTPS on boutique DNS through ACM and an ALB. external-dns manages records. TLS ends at the load balancer. This proves the ingress path before Argo CD (Topic 06).
 
 ## Why this topic is required
 
-Without a working Ingress → ALB → ACM → Route53 path, Argo, Grafana, and Boutique hostnames cannot be validated. This topic delivers Milestone M1.
+Without a working Ingress → ALB → ACM → Route53 path, you cannot validate Argo, Grafana, or Boutique hostnames. This topic delivers Milestone M1.
 
 ## Before you begin
 
@@ -23,11 +23,11 @@ Without a working Ingress → ALB → ACM → Route53 path, Argo, Grafana, and B
 - `terraform -chdir=terraform/envs/prod output -raw acm_certificate_arn` and IRSA role outputs work.
 - Helm 3.16.x available (Topic 01).
 - Files for Topic 05 present in the repo.
-- ALB hours accrue while the smoke Ingress exists — **delete smoke when done**; controllers add low incremental cost on existing nodes.
+- You pay for the ALB while the smoke Ingress exists. **Delete smoke when you are done.** Controllers add little extra cost on existing nodes.
 
-Idempotent: `helm upgrade --install` and re-applying the smoke Ingress are safe to re-run.
+Idempotent: `helm upgrade --install` and re-applying the smoke Ingress are safe to run again.
 
-Note: controllers are installed with Helm now; Argo Applications under each platform path are adopted in Topic 06 (`TODO(setup:6.5)`).
+Note: install controllers with Helm now. Argo Applications under each platform path are adopted in Topic 06 (`TODO(setup:6.5)`).
 
 ---
 
@@ -39,7 +39,7 @@ Replace placeholders in platform `values.yaml` files with Terraform IRSA ARNs, c
 
 ### Why this step is required
 
-Without correct `eks.amazonaws.com/role-arn` annotations, controllers cannot call AWS APIs (ALB create / Route53 upsert).
+Without correct `eks.amazonaws.com/role-arn` annotations, controllers cannot call AWS APIs to create ALBs or update Route53.
 
 ### Commands
 
@@ -190,7 +190,7 @@ Install external-dns v0.15.x watching Ingresses for zone `biroltilki.art`.
 
 ### Why this step is required
 
-Manual Route53 edits do not scale; Argo/Grafana/Boutique hosts must be automated.
+Manual Route53 edits do not scale. Argo, Grafana, and Boutique hosts must be automated.
 
 ### Commands
 
@@ -255,7 +255,7 @@ Install cert-manager v1.16.x for platform readiness (not primary public TLS).
 
 ### Why this step is required
 
-Architecture requires cert-manager present; public boutique TLS remains ACM ([ADR-0003](../../adr/0003-tls-acm-alb.md)).
+The architecture requires cert-manager on the cluster. Public boutique TLS still uses ACM ([ADR-0003](../../adr/0003-tls-acm-alb.md)).
 
 ### Commands
 
@@ -379,7 +379,7 @@ Deploy `examples/smoke-ingress.yaml` with ACM ARN substituted to create ALB + DN
 
 ### Why this step is required
 
-End-to-end proof of controller + DNS + TLS before platform UIs exist.
+End-to-end proof of controllers, DNS, and TLS before platform UIs exist.
 
 ### Commands
 
@@ -457,7 +457,7 @@ Prove `https://smoke.boutique.biroltilki.art` returns success over public TLS.
 
 ### Why this step is required
 
-This is the Milestone M1 acceptance check.
+This is the Milestone M1 check.
 
 ### Commands
 
@@ -576,7 +576,7 @@ Confirm no long-lived smoke ALB left forgotten.
 
 Topic 05 / M1 is complete when Step 5.8 checklist passes.
 
-**Cost check:** **Delete** smoke Ingress/ALB; retain controllers for Topics 06+.
+**Cost check:** **Delete** the smoke Ingress and ALB. Keep the controllers for Topics 06 and later.
 
 ---
 

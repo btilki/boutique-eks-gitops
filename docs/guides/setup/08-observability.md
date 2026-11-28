@@ -11,23 +11,23 @@ Milestone: M2 — Platform complete (with Topics 06–07)
 
 ## Topic goal
 
-Run on-cluster metrics, logs, dashboards, and email alerts — and prove Alertmanager can reach your inbox — without CloudWatch, PagerDuty, or OTel. Prometheus, Loki, Grafana, and Alertmanager form the stack.
+Deploy metrics, logs, dashboards, and email alerts on the cluster. Confirm Alertmanager can send mail to your inbox. This topic stays on Prometheus, Loki, Grafana, and Alertmanager — not CloudWatch, PagerDuty, or OTel.
 
 ## Why this topic is required
 
-Production readiness depends on observable failure. M2 requires Grafana over HTTPS and a test critical alert delivered by email.
+You need visibility when something breaks. M2 needs Grafana on HTTPS and one critical test alert delivered by email.
 
 ## Before you begin
 
 - ESO ClusterSecretStore Ready; IRSA working.
 - SMTP mailbox and credentials from Topic 01 available.
 - ACM ARN and DNS path from Topic 05 working.
-- Cluster has spare capacity on `m6i.large` ×3 — monitoring has resource caps; watch node memory.
-- Topic 08 files on `main`.
+- Nodes (`m6i.large` ×3) have headroom — monitoring pods have limits; watch memory.
+- Topic 08 changes are on `main` before you sync.
 
-**Cost:** Extra CPU/memory on nodes; Grafana ALB shared pattern; no CloudWatch fees.
+**Cost:** Monitoring adds CPU and memory on existing nodes; Grafana uses the shared ALB pattern; no CloudWatch bill.
 
-**Idempotent:** Helm/Argo re-sync safe. Disable email test rule after proof to stop alert noise.
+**Idempotent:** Re-syncing Helm apps through Argo is safe. Turn off the email test rule after you confirm delivery so alerts do not keep firing.
 
 ---
 
@@ -39,7 +39,7 @@ Install Prometheus, Alertmanager, and Grafana with resource limits via Applicati
 
 ### Why this step is required
 
-Metrics and alert routing are the control plane for M2 validation.
+M2 validation needs Prometheus scraping, Alertmanager routing, and Grafana in place first.
 
 ### Commands
 
@@ -62,7 +62,7 @@ kubectl -n monitoring get pods
 kubectl -n monitoring get ingress
 ```
 
-Expected duration: 5–15 minutes for pods + Grafana ALB.
+Expect 5–15 minutes for pods and the Grafana ALB.
 
 ### GUI instructions (if applicable)
 
@@ -92,15 +92,15 @@ kubectl -n monitoring get ingress -o wide
 
 ### Recovery
 
-Fix values; sync app; check events in `monitoring`.
+Fix the values file, sync the app again, and check events in `monitoring`.
 
 ### Best practices
 
-Keep retention at 7d for the reference; avoid large PVCs unless needed.
+Keep Prometheus retention at 7 days unless you have a storage reason to grow it. Skip large PVCs unless you need longer retention.
 
 ### Security notes
 
-Change Grafana admin password on first login; do not commit it.
+Change the Grafana admin password on first login. Do not put that password in Git.
 
 ---
 
@@ -112,7 +112,7 @@ Install Loki (SingleBinary, 7-day retention intent) for log exploration in Grafa
 
 ### Why this step is required
 
-Logs complement metrics for incident triage without CloudWatch.
+Logs alongside metrics speed up incident triage without CloudWatch.
 
 ### Commands
 
@@ -151,15 +151,15 @@ kill %1
 
 ### Recovery
 
-Re-sync; adjust service URL to match `kubectl get svc`.
+Re-sync the app and align the Grafana datasource URL with `kubectl get svc`.
 
 ### Best practices
 
-Reference uses filesystem storage without PVC — accept log loss on restart.
+This setup stores Loki on local filesystem without a PVC. Expect log loss if the Loki pod restarts.
 
 ### Security notes
 
-`auth_enabled: false` is reference-only on a private cluster network path.
+`auth_enabled: false` is acceptable only on this private cluster network path. Do not copy that setting to an internet-facing cluster.
 
 ---
 
@@ -171,7 +171,7 @@ Reach `https://grafana.boutique.biroltilki.art` over ACM HTTPS.
 
 ### Why this step is required
 
-M2 requires a human-usable dashboard surface.
+M2 requires Grafana in a browser over valid TLS.
 
 ### Commands
 
@@ -221,15 +221,15 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://grafana.boutique.biroltilki.a
 
 ### Recovery
 
-Fix Ingress/DNS; restart Grafana pod.
+Fix Ingress or DNS, then restart the Grafana pod if the UI still fails.
 
 ### Best practices
 
-Bookmark Grafana; keep admin password in password manager.
+Bookmark the Grafana URL. Store the admin password in your team password manager.
 
 ### Security notes
 
-Do not expose Grafana without TLS; consider IP allow later if reference extends.
+Do not publish Grafana without TLS. Add IP allowlisting later if you tighten edge access.
 
 ---
 
@@ -241,7 +241,7 @@ Store SMTP password in AWS Secrets Manager; sync Secret `alertmanager-smtp` into
 
 ### Why this step is required
 
-Email alerts must not use passwords from Git (ADR-0005 / docs/security.md).
+Alert email must not read SMTP passwords from Git. Use ESO and AWS Secrets Manager per ADR-0005 and docs/security.md.
 
 ### Commands
 
@@ -295,11 +295,11 @@ kubectl -n monitoring logs statefulset/alertmanager-monitoring-alertmanager --ta
 
 ### Recovery
 
-Rotate password in SM; wait ESO refresh; restart Alertmanager.
+Rotate the password in Secrets Manager, wait for ESO to refresh, then restart Alertmanager.
 
 ### Best practices
 
-Follow [operations — Observability](../../operations.md#observability) for ongoing triage.
+Use [operations — Observability](../../operations.md#observability) when you troubleshoot alerts after this topic.
 
 ### Security notes
 
@@ -315,7 +315,7 @@ Receive email for `AlertmanagerEmailTest` (always-firing critical test rule).
 
 ### Why this step is required
 
-This step is the M2 email proof.
+M2 sign-off needs proof that email routing works end to end.
 
 ### Commands
 
@@ -369,15 +369,15 @@ Checklist:
 
 ### Recovery
 
-Fix SMTP; re-enable `vector(1)` briefly; confirm; disable again.
+Fix SMTP settings, set the test rule back to `vector(1)` briefly to retry, then disable it again after mail arrives.
 
 ### Best practices
 
-Keep evidence (redacted screenshot/header) for Topic 13 checklist.
+Keep a redacted screenshot or email header for the Topic 13 checklist.
 
 ### Security notes
 
-Test emails may contain cluster labels — treat as sensitive.
+Test alert emails can include cluster labels. Treat them as internal-only.
 
 ---
 
@@ -389,7 +389,7 @@ Confirm observability stack and email path for M2 sign-off.
 
 ### Why this step is required
 
-Topic 09 deploys Boutique; platform must already be observable.
+Topic 09 deploys Boutique. Finish observability here so you can debug the app stack.
 
 ### Commands
 
@@ -418,23 +418,23 @@ All checklist items pass.
 - [ ] Runbook present
 - [ ] Topics 06–07 still healthy (Argo + Kyverno + ESO)
 
-Milestone M2: platform complete (Argo + security + observability with email).
+Milestone M2: platform layer is complete — Argo CD, security baseline, and observability with working email.
 
 ### Common problems
 
-Node pressure after stack install — scale ASG or reduce limits before Topic 09.
+Nodes run hot after the stack installs. Scale the node group or lower pod limits before Topic 09.
 
 ### Recovery
 
-Stabilize monitoring before charts; do not add Boutique load onto OOM nodes.
+Get monitoring stable before you sync Boutique charts. Do not load app workloads onto nodes that are OOMing.
 
 ### Best practices
 
-Record M2 completion in ROADMAP when Topic 08 validation passes.
+Update ROADMAP when Step 8.6 passes so the team can see M2 done.
 
 ### Security notes
 
-Confirm no SMTP password in Git history (`git log -p -- gitops/platform/monitoring | grep -i password` should only show file path references).
+Confirm SMTP passwords never landed in Git (`git log -p -- gitops/platform/monitoring | grep -i password` should only mention paths, not secret values).
 
 ---
 
@@ -442,7 +442,7 @@ Confirm no SMTP password in Git history (`git log -p -- gitops/platform/monitori
 
 Topic 08 / M2 is complete when Step 8.6 checklist passes.
 
-**Cost check:** Monitoring uses node memory; teardown in Topic 14 removes it with the cluster.
+**Cost check:** Monitoring consumes node memory until Topic 14 tears the cluster down.
 
 ---
 
@@ -461,4 +461,4 @@ Topic 08 / M2 is complete when Step 8.6 checklist passes.
 
 **[09 — Boutique charts](09-boutique-charts.md)** (next).
 
-Bootstrap ECR digests, then expose `dev-boutique.biroltilki.art`. Replace `BoutiqueIngressDown` expression with a real probe when the storefront is live.
+Pin Boutique images to ECR digests, then expose `dev-boutique.biroltilki.art`. Swap the `BoutiqueIngressDown` rule to a real probe once the storefront ingress is live.
