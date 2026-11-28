@@ -1,16 +1,13 @@
 # Runbooks — boutique-eks-gitops
 
-Audience: Operator  
-Setup: Topics 08, 13, 14 · Checklist: [`../PRODUCTION_CHECKLIST.md`](../PRODUCTION_CHECKLIST.md)  
-Day-2 index: [`../operations/README.md`](../operations/README.md) (deploy, DR, incidents, health)
+Short fix guides for a **live** reference cluster. Day-2 context: [operations.md](../operations.md).
 
-| Runbook | Symptom | Setup topic |
-|---------|---------|-------------|
-| [alerting.md](alerting.md) | No email / noisy alerts | 08 |
-| [ingress.md](ingress.md) | HTTPS / ALB / DNS down | 05, 09 |
-| [argo-sync.md](argo-sync.md) | App OutOfSync / stuck / prod not updating | 06 |
-| [kyverno.md](kyverno.md) | Pods blocked by policy | 07 |
-| [canary.md](canary.md) | Canary stuck / abort / bad weight | 12 |
-| [teardown.md](teardown.md) | Decommission the reference *(Topic 14)* | 14 |
+| Runbook | When to use |
+|---------|-------------|
+| [argo-sync.md](argo-sync.md) | App OutOfSync, stuck sync, or prod not updating |
+| [ingress.md](ingress.md) | HTTPS, ALB, or DNS problems |
+| [kyverno.md](kyverno.md) | Pods blocked by admission policy |
+| [canary.md](canary.md) | Canary stuck, abort, or bad traffic weight |
+| [teardown.md](teardown.md) | Tear down the reference to stop cost |
 
-Related: [promotion](../promotion.md) · [rollback](../rollback.md) · [dns-and-tls](../dns-and-tls.md) · [operations](../operations/README.md)
+Alerts (email / Alertmanager): [`gitops/platform/monitoring/README.md`](../../gitops/platform/monitoring/README.md) and [operations — Observability](../operations.md#observability).

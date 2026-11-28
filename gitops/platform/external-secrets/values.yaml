@@ -1,5 +1,5 @@
 # External Secrets Operator — Helm values
-# Setup Topic 07 · pin chart 0.14.x (docs/versions.md)
+# Setup Topic 07 · pin chart 0.14.x (.gitlab-ci.yml / chart pins)
 #
 # REPLACE before sync:
 #   arn:aws:iam::868480224481:role/boutique-eks-gitops-external-secrets <- terraform -chdir=terraform/envs/prod output -raw irsa_external_secrets_role_arn

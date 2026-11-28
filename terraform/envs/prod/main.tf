@@ -1,5 +1,5 @@
 # Root module — boutique-eks-gitops foundation (eu-central-1)
-# Setup Topic 04 · Do not apply until following docs/setup/04-network-eks-ecr-iam.md
+# Setup Topic 04 · Do not apply until following docs/guides/setup/04-network-eks-ecr-iam.md
 
 locals {
   name = var.project_name

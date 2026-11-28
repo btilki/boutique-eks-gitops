@@ -1,17 +1,17 @@
-# Runbook — Teardown (ordered decommission)
+# Runbook — Teardown (ordered destroy)
 
 Audience: Operator  
-Setup: Topic 14 · Milestone 4 — Clean teardown  
-Authority: [`../setup/14-teardown.md`](../setup/14-teardown.md) is source of truth for live steps  
-Checklist: [`../PRODUCTION_CHECKLIST.md`](../PRODUCTION_CHECKLIST.md) Appendix T  
-Cost: [`../architecture/10-cost-model.md`](../architecture/10-cost-model.md)  
-Setup index: [`../setup/README.md`](../setup/README.md)
+Setup: Topic 14 · Milestone 4 — clean teardown  
+Full steps: [`../guides/setup/14-teardown.md`](../guides/setup/14-teardown.md)  
+Notes: [Topic 13](../guides/setup/13-production-readiness.md) / [Topic 14](../guides/setup/14-teardown.md)  
+Cost trade-offs: [`../architecture.md#key-trade-offs`](../architecture.md#key-trade-offs)  
+Setup index: [`../guides/setup/README.md`](../guides/setup/README.md)
 
-> When to use: you have a live reference cluster and must stop cost (after tests or early abort). The closed reference already completed Milestone 4 — there is nothing to tear down today unless you rebuilt. Authoritative numbered steps: [Topic 14](../setup/14-teardown.md).
+> When to use: you have a live reference cluster and must stop cost (after tests or an early abort). The closed reference already finished Milestone 4—there is nothing to tear down today unless you rebuilt. Numbered steps: [Topic 14](../guides/setup/14-teardown.md).
 
 ## Purpose
 
-Stop all reference billables: release ALBs via GitOps prune, destroy EKS / VPC / NAT via Terraform, then optionally remove remote state. **Never destroy the state backend while foundation resources still exist.**
+Stop all paid reference resources: remove ALBs via GitOps prune, destroy EKS / VPC / NAT with Terraform, then optionally remove remote state. **Never destroy the state backend while foundation resources still exist.**
 
 ## Order (do not reorder)
 
@@ -22,16 +22,16 @@ Stop all reference billables: release ALBs via GitOps prune, destroy EKS / VPC /
 3. terraform destroy (terraform/envs/prod)
 4. Decide remote state bucket + lock table (last)
 5. Orphan audit (EKS, NAT, ELB, EIP, EC2, ECR policy)
-6. Sign Appendix T + ROADMAP Phase 11 ✅
+6. Record Topic 14 evidence notes; declare reference closed
 ```
 
 ## Hard rules
 
 | Do | Do not |
 |----|--------|
-| Prune Ingress/apps before `terraform destroy` | Destroy VPC while ALBs still attached |
-| Destroy foundation before state backend | Empty/delete state bucket first |
-| Record leftovers intentionally retained | Ad-hoc deletes outside this runbook |
+| Prune Ingress/apps before `terraform destroy` | Destroy the VPC while ALBs are still attached |
+| Destroy foundation before the state backend | Empty or delete the state bucket first |
+| Record leftovers you keep on purpose | Ad-hoc deletes outside this runbook |
 | Use `eu-central-1` consistently | Assume “cluster gone” without `aws eks list-clusters` |
 
 ## 0 — Stop CI churn
@@ -43,7 +43,7 @@ Stop all reference billables: release ALBs via GitOps prune, destroy EKS / VPC /
 
 ## 1 — Prune GitOps (ALBs first)
 
-Prefer Argo UI or CLI. Workloads first so Ingress/ALBs delete while the API server still exists.
+Prefer Argo UI or CLI. Remove workloads first so Ingress/ALBs delete while the API server still exists.
 
 ```bash
 export AWS_REGION=eu-central-1
@@ -71,7 +71,7 @@ Then remove root / Argo itself last among GitOps:
 
 ```bash
 kubectl -n argocd delete application root --wait=false 2>/dev/null || true
-# If Argo was Helm-installed outside AppSet, uninstall release after apps gone
+# If Argo was Helm-installed outside AppSet, uninstall the release after apps are gone
 ```
 
 ## 2 — Pre-destroy AWS edge check
@@ -90,7 +90,7 @@ aws ec2 describe-nat-gateways --region "$AWS_REGION" \
   --query 'NatGateways[?State!=`deleted`].[NatGatewayId,State]' --output table 2>/dev/null || true
 ```
 
-If ALBs remain after Ingress delete: remove leftover Target Groups / manually delete ELBv2 created by the controller, then continue.
+If ALBs remain after Ingress delete: remove leftover Target Groups or manually delete ELBv2 created by the controller, then continue.
 
 ## 3 — Terraform destroy foundation
 
@@ -105,14 +105,14 @@ terraform apply destroy.tfplan
 
 ## 4 — Remote state (last)
 
-Only after step 3 succeeds and orphan audit is clean enough:
+Only after step 3 succeeds and the orphan audit looks clean enough:
 
 ```bash
 # Values from your private backend.hcl (never committed)
 # TF_STATE_BUCKET=...
 # TF_LOCK_TABLE=...
 
-# Option A — retain empty backend (document in Appendix T)
+# Option A — keep an empty backend (document in Topic 14 evidence notes)
 # Option B — destroy backend:
 # aws s3 rm s3://${TF_STATE_BUCKET} --recursive
 # aws s3api delete-bucket --bucket "${TF_STATE_BUCKET}" --region eu-central-1
@@ -133,16 +133,16 @@ aws ec2 describe-nat-gateways --region "$AWS_REGION" \
   --filter Name=state,Values=available,pending,deleting \
   --query 'NatGateways[].NatGatewayId' --output text
 
-# Optional: empty ECR images or leave repos (storage cost small) — document choice
+# Optional: empty ECR images or leave repos (storage cost is small) — document your choice
 aws ecr describe-repositories --region "$AWS_REGION" \
   --query "repositories[?contains(repositoryName,'boutique-eks-gitops')].repositoryName" --output text
 ```
 
 ## 6 — Sign-off
 
-Fill Appendix T in PRODUCTION_CHECKLIST; set ROADMAP Phase 11 ✅.
+Record destroy evidence in Topic 14 notes. Mark the rebuild closed when billables are gone.
 
 ## Related
 
-- Setup guide: [`../setup/14-teardown.md`](../setup/14-teardown.md)
-- Early abort: same order from whatever topic created billables
+- Setup guide: [`../guides/setup/14-teardown.md`](../guides/setup/14-teardown.md)
+- Early abort: use the same order from whichever topic created billables

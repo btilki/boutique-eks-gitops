@@ -1,5 +1,5 @@
 # boutique-eks-gitops — GitLab CI
-# Setup Topic 10 · Contract: docs/ci.md · Pins: docs/versions.md
+# Setup Topic 10 · Contract: this file + docs/architecture.md · Pins: variables below
 #
 # Stages: test → build → scan → sign → sbom → gitops (digest MR to envs/dev only)
 # HARD RULES: no kubectl / no argocd CLI / no static AWS keys / no prod path writes
@@ -466,7 +466,7 @@ gitops_digest_mr:
         -o merge_request.create \
         -o "merge_request.target=${CI_DEFAULT_BRANCH}" \
         -o "merge_request.title=ci: digest updates for dev (${CI_COMMIT_SHORT_SHA})" \
-        -o "merge_request.description=Automated digest-only MR for gitops/envs/dev/values. Does not deploy to the cluster (see docs/ci.md)." \
+        -o "merge_request.description=Automated digest-only MR for gitops/envs/dev/values. Does not deploy to the cluster (see .gitlab-ci.yml / docs/architecture.md)." \
         -o merge_request.remove_source_branch; then
         echo "ERROR: git push / MR create via push options failed."
         echo "Confirm Settings → CI/CD → Job token permissions → Allow Git push requests."

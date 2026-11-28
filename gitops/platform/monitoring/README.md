@@ -24,4 +24,4 @@
 
 ## Runbook
 
-[`docs/runbooks/alerting.md`](../../../docs/runbooks/alerting.md)
+[`docs/operations.md`](../../../docs/operations.md#observability) · [ADR-0005](../../../docs/adr/0005-observability-on-cluster.md)

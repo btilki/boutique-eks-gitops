@@ -1,5 +1,5 @@
 # external-dns — GitOps values
-# Setup Topic 05 · pin target 0.15.x (docs/versions.md)
+# Setup Topic 05 · pin target 0.15.x (.gitlab-ci.yml / chart pins)
 #
 # REPLACE before install:
 #   arn:aws:iam::868480224481:role/boutique-eks-gitops-external-dns <- terraform output -raw irsa_external_dns_role_arn

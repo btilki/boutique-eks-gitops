@@ -1,5 +1,5 @@
 # EKS module — cluster 1.31 + managed node group
-# Setup Topic 04 · pins in docs/versions.md
+# Setup Topic 04 · pins in envs/prod/versions.tf / .gitlab-ci.yml
 
 variable "name" {
   type        = string

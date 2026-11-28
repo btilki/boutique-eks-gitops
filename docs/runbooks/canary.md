@@ -1,11 +1,11 @@
 # Runbook — Frontend canary abort / stuck
 
 Audience: Operator  
-Setup: Topic 12 · Rollback: [`../rollback.md`](../rollback.md)
+Setup: [Topic 12](../guides/setup/12-canary-rollouts.md) · Rollback: [`../operations.md#rollback`](../operations.md#rollback)
 
 ## Purpose
 
-Stop a bad frontend progressive delivery and return traffic to stable — with Git as lasting source of truth.
+Stop a bad frontend canary and send traffic back to stable. Keep the lasting fix in Git.
 
 ## Scope
 
@@ -37,7 +37,7 @@ kubectl argo rollouts abort frontend -n "$NS"
 Then **always** fix Git (lasting recovery):
 
 ```bash
-# Prefer: git revert of the digest promote MR (see docs/rollback.md)
+# Prefer: git revert of the digest promote MR (see docs/operations.md#rollback)
 # Prod: after merge, manual Argo sync of prod apps
 ```
 
@@ -49,8 +49,8 @@ Then **always** fix Git (lasting recovery):
 | ImagePullBackOff | Bad digest / ECR | Fix digest in Git; sync |
 | 503 mid-canary | Canary targets unhealthy | Pods Ready? See [ingress.md](ingress.md) |
 | Weights not changing | ALB trafficRouting / Ingress name | Confirm Rollout `trafficRouting.alb.ingress: frontend` |
-| AnalysisRun Failed | Smoke/Prom gate (Topic 18) | `kubectl -n $NS get analysisrun`; fix URL/metrics or abort |
-| Deployment + Rollout | Orphan Deployment | Delete leftover `deploy/frontend` once |
+| AnalysisRun Failed | Smoke / Prom gate | `kubectl -n $NS get analysisrun`; fix URL/metrics or abort |
+| Deployment + Rollout | Leftover Deployment | Delete leftover `deploy/frontend` once |
 
 ## Promote early (healthy)
 
@@ -58,15 +58,15 @@ Then **always** fix Git (lasting recovery):
 kubectl argo rollouts promote frontend -n stage
 ```
 
-Prefer completing timed steps for checklist evidence when safe.
+When safe, prefer finishing the timed steps so you have clear evidence.
 
 ## What not to do
 
 | Anti-pattern | Why |
 |--------------|-----|
-| `kubectl set image` on canary RS | Drift; next sync fights you |
-| Scale canary to 0 only | Git digest still bad; next promote repeats |
-| Enable prod auto-sync to “finish” canary | Violates locked prod policy |
+| `kubectl set image` on the canary ReplicaSet | Drift; next sync fights you |
+| Scale canary to 0 only | Git digest still bad; next promote repeats the failure |
+| Enable prod auto-sync to “finish” the canary | Breaks the locked prod policy |
 
 ## Validation after recovery
 
@@ -78,6 +78,6 @@ curl -fsS -o /dev/null -w "%{http_code}\n" "https://$( [ "$NS" = prod ] && echo 
 
 ## Related
 
-- Setup: [`../setup/12-canary-rollouts.md`](../setup/12-canary-rollouts.md) · [`../setup/18-canary-analysis.md`](../setup/18-canary-analysis.md)
+- Setup: [`../guides/setup/12-canary-rollouts.md`](../guides/setup/12-canary-rollouts.md) · analysis templates: `gitops/platform/argo-rollouts/analysis/` ([ADR-0009](../adr/0009-canary-analysis-templates.md))
 - Argo sync: [`argo-sync.md`](argo-sync.md)
 - Ingress: [`ingress.md`](ingress.md)

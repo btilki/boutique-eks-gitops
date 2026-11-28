@@ -1,4 +1,4 @@
-# Gitleaks config — Topic 16 / docs/setup/16-ci-security-gates.md
+# Gitleaks config — CI test stage (see .gitlab-ci.yml gitleaks job)
 # Extends default rules; allowlist docs/examples that intentionally show placeholders.
 
 title = "boutique-eks-gitops"
@@ -6,9 +6,12 @@ title = "boutique-eks-gitops"
 [allowlist]
 description = "Docs, examples, and fixture placeholders — not live secrets"
 paths = [
-  '''(.*?)docs/setup/.*\.md$''',
-  '''(.*?)docs/operations/.*\.md$''',
+  '''(.*?)docs/guides/setup/.*\.md$''',
+  '''(.*?)docs/operations\.md$''',
+  '''(.*?)docs/architecture\.md$''',
+  '''(.*?)docs/security\.md$''',
   '''(.*?)docs/runbooks/.*\.md$''',
+  '''(.*?)docs/adr/.*\.md$''',
   '''(.*?)examples/.*''',
   '''(.*?)tests/policy/.*''',
   '''(.*?)terraform/.*\.tfvars\.example$''',

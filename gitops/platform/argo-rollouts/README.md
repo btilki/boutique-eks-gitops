@@ -1,7 +1,7 @@
 # Argo Rollouts — progressive delivery controller
 
-**Setup:** Topic 12 · Topic 18 · **Pin:** controller **v1.8.2** · Helm chart **2.39.5**  
-**Authority:** [`docs/versions.md`](../../../docs/versions.md) · Guide: [`docs/setup/12-canary-rollouts.md`](../../../docs/setup/12-canary-rollouts.md) · [`docs/setup/18-canary-analysis.md`](../../../docs/setup/18-canary-analysis.md)
+**Setup:** Topic [12](../../../docs/guides/setup/12-canary-rollouts.md) · analysis templates in-repo · **Pin:** controller **v1.8.2** · Helm chart **2.39.5**  
+**Authority:** [ADR-0009](../../../docs/adr/0009-canary-analysis-templates.md) · Guide: [`docs/guides/setup/12-canary-rollouts.md`](../../../docs/guides/setup/12-canary-rollouts.md)
 
 ## Layout
 
@@ -20,7 +20,7 @@
 
 Boutique **frontend** on **stage** and **prod** uses a `Rollout` with ALB traffic splitting (`charts/frontend`). **dev** keeps a plain `Deployment` (`canary.enabled: false`).
 
-Analysis is **off** by default (`canary.analysis.enabled: false`). Enable via `gitops/envs/*/values/frontend-analysis.example.yaml` after templates sync (Topic 18).
+Analysis is **off** by default (`canary.analysis.enabled: false`). Enable via `gitops/envs/*/values/frontend-analysis.example.yaml` after templates sync ([ADR-0009](../../../docs/adr/0009-canary-analysis-templates.md)).
 
 ## Optional CLI
 

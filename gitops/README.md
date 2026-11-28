@@ -2,8 +2,8 @@
 
 Argo CD desired state. **Git is the only deploy authority** ([ADR-0001](../docs/adr/0001-digest-only-gitops.md)).
 
-**Setup authority:** Topics 05–09, 12  
-**Pins:** [docs/versions.md](../docs/versions.md)
+**Setup authority:** Topics [05–09](../docs/guides/setup/README.md), [12](../docs/guides/setup/12-canary-rollouts.md)  
+**Pins:** [`.gitlab-ci.yml`](../.gitlab-ci.yml) · chart/README notes
 
 ## Layout
 
@@ -58,4 +58,4 @@ See [`gitops/apps/README.md`](apps/README.md).
 | `gitops/platform/cert-manager/` | Installed; ACM remains public TLS |
 | `gitops/platform/argo-rollouts/` | Progressive delivery controller (Topic 12) |
 
-DNS/TLS reference: [`docs/dns-and-tls.md`](../docs/dns-and-tls.md)
+DNS/TLS: [ADR-0003](../docs/adr/0003-tls-acm-alb.md) · [ADR-0004](../docs/adr/0004-dns-hostname-scheme.md) · [architecture](../docs/architecture.md)

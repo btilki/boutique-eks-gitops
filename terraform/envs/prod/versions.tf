@@ -1,5 +1,5 @@
 # Terraform & provider version pins — boutique-eks-gitops envs/prod
-# Authority: docs/versions.md · Setup Topics 03–04
+# Authority: this file + .gitlab-ci.yml · Setup Topics 03–04
 
 terraform {
   required_version = ">= 1.9"

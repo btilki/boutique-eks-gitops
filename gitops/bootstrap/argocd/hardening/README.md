@@ -15,10 +15,10 @@
 
 1. Topic 06 Argo install (`dex` / `notifications` still **false** in `values.yaml`)
 2. Sync AppProjects (this directory via `argocd-hardening` app)
-3. ApplicationSets already reference named projects (Topic 17)
+3. ApplicationSets already reference named projects ([ADR-0008](../../../../docs/adr/0008-argocd-appprojects-sso.md))
 4. Optionally enable Dex / notifications per examples
 
 ## Related
 
-- Setup: `docs/setup/17-argocd-hardening.md`
-- ADR: `docs/adr/0008-argocd-appprojects-sso.md`
+- ADR: [`docs/adr/0008-argocd-appprojects-sso.md`](../../../../docs/adr/0008-argocd-appprojects-sso.md)
+- Setup bootstrap: [`docs/guides/setup/06-argocd-bootstrap.md`](../../../../docs/guides/setup/06-argocd-bootstrap.md)

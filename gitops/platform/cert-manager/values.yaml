@@ -1,5 +1,5 @@
 # cert-manager — GitOps values
-# Setup Topic 05 · pin v1.16.x (docs/versions.md)
+# Setup Topic 05 · pin v1.16.x (.gitlab-ci.yml / chart pins)
 # Public TLS for Boutique/platform uses ACM on ALB (ADR-0003).
 # cert-manager is installed for platform readiness / future issuers — not primary public TLS.
 

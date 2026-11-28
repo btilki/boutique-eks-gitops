@@ -1,5 +1,5 @@
 # AWS Load Balancer Controller — GitOps values
-# Setup Topic 05 · pin target app v2.11.x (docs/versions.md)
+# Setup Topic 05 · pin target app v2.11.x (.gitlab-ci.yml / chart pins)
 # Install via Helm until Argo CD adopts this path (Topic 06).
 #
 # REPLACE before install:

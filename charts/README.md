@@ -2,7 +2,7 @@
 
 Helm charts for the in-scope storefront path. Image contract: **`image.repository` + `image.digest`** (never `:latest`) — [ADR-0001](../docs/adr/0001-digest-only-gitops.md).
 
-**Setup authority:** Topic [09](../docs/setup/09-boutique-charts.md)
+**Setup authority:** Topic [09](../docs/guides/setup/09-boutique-charts.md)
 
 ## Services (7) + Redis
 

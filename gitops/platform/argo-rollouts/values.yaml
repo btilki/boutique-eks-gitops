@@ -1,5 +1,5 @@
 # Argo Rollouts — Helm values
-# Setup Topic 12 · pin chart 2.39.5 / app v1.8.2 (docs/versions.md)
+# Setup Topic 12 · pin chart 2.39.5 / app v1.8.2 (.gitlab-ci.yml / chart pins)
 # Chart repo: https://argoproj.github.io/argo-helm
 
 installCRDs: true

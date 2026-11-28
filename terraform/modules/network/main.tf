@@ -1,5 +1,5 @@
 # Network module — VPC, subnets, single NAT, S3/ECR endpoints
-# Setup Topic 04 · docs/architecture/06-network-design.md
+# Setup Topic 04 · docs/architecture.md (network trade-offs)
 
 variable "name" {
   type        = string

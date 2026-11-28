@@ -1,11 +1,11 @@
 # Runbook — Ingress / ALB / DNS down
 
 Audience: Operator  
-Setup: Topics 05, 09 · DNS/TLS: [`../dns-and-tls.md`](../dns-and-tls.md)
+Setup: [Topic 05](../guides/setup/05-ingress-dns-tls.md), [09](../guides/setup/09-boutique-charts.md) · DNS/TLS: [ADR-0003](../adr/0003-tls-acm-alb.md) · [ADR-0004](../adr/0004-dns-hostname-scheme.md)
 
 ## Purpose
 
-Restore public HTTPS for Boutique and platform hostnames behind ACM + ALB.
+Restore public HTTPS for Boutique and platform hostnames (ACM + ALB).
 
 ## Quick triage
 
@@ -34,18 +34,18 @@ kubectl get ingress -A | grep -E 'frontend|grafana|argocd' || true
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| NXDOMAIN | external-dns / hostname annotation | Fix Ingress annotation; wait TTL |
-| Timeout | SG / subnet tags | Confirm LB controller IAM + subnet `kubernetes.io/role/elb` |
-| SSL error | Wrong/missing ACM | Set `alb.ingress.kubernetes.io/certificate-arn` |
+| NXDOMAIN | external-dns / hostname annotation | Fix Ingress annotation; wait for DNS TTL |
+| Timeout | Security group / subnet tags | Check LB controller IAM + subnet tag `kubernetes.io/role/elb` |
+| SSL error | Wrong or missing ACM | Set `alb.ingress.kubernetes.io/certificate-arn` |
 | 502/503 | No healthy targets | Readiness probe; Rollout stuck (see [canary.md](canary.md)) |
-| ADDRESS empty | Controller / IAM | Events on Ingress; IRSA role ARN |
+| ADDRESS empty | Controller / IAM | Ingress events; IRSA role ARN |
 
 ## Security
 
-- Do not open NodePorts or change ALB to HTTP-only to “debug”.
-- Prefer fixing target health over disabling NetworkPolicies long-term.
+- Do not open NodePorts or switch the ALB to HTTP-only “to debug.”
+- Fix target health first. Do not leave NetworkPolicies off for long.
 
 ## Related
 
-- Setup: [`../setup/05-ingress-dns-tls.md`](../setup/05-ingress-dns-tls.md)
-- Alerting: [`alerting.md`](alerting.md)
+- Setup: [`../guides/setup/05-ingress-dns-tls.md`](../guides/setup/05-ingress-dns-tls.md)
+- Monitoring / alerts: [`gitops/platform/monitoring/README.md`](../../gitops/platform/monitoring/README.md)

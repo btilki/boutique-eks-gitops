@@ -2,8 +2,8 @@
 
 AWS foundation for the reference (remote state, VPC, EKS, ECR, IAM OIDC/IRSA, DNS/ACM data).
 
-**Setup authority:** Topics [03](../docs/setup/03-remote-state.md) and [04](../docs/setup/04-network-eks-ecr-iam.md)  
-**Pins:** [docs/versions.md](../docs/versions.md)
+**Setup authority:** Topics [03](../docs/guides/setup/03-remote-state.md) and [04](../docs/guides/setup/04-network-eks-ecr-iam.md)  
+**Pins:** [`.gitlab-ci.yml`](../.gitlab-ci.yml) · [`envs/prod/versions.tf`](envs/prod/versions.tf)
 
 ## Layout
 
@@ -36,7 +36,7 @@ terraform/
 
 - No secrets in committed `tfvars` — use `terraform.tfvars.example` only.
 - Local `backend.hcl` and `terraform.tfvars` are gitignored.
-- Never apply from ad-hoc scripts that bypass `docs/setup/`.
+- Never apply from ad-hoc scripts that bypass `docs/guides/setup/`.
 - GitLab CI role must never gain cluster deploy permissions.
 
 ## Apply entrypoint
@@ -45,5 +45,5 @@ terraform/
 cd terraform/envs/prod
 terraform init -backend-config=../../backend.hcl
 terraform plan
-# Follow docs/setup/04-network-eks-ecr-iam.md before apply
+# Follow docs/guides/setup/04-network-eks-ecr-iam.md before apply
 ```

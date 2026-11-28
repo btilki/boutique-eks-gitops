@@ -1,4 +1,4 @@
-# Checkov config — Topic 16 / docs/setup/16-ci-security-gates.md
+# Checkov config — CI test stage (see .gitlab-ci.yml checkov job)
 # Soft-fail keeps the scaffold green until findings are baselined after rebuild.
 # Flip soft_fail to false once suppressions below are reviewed.
 

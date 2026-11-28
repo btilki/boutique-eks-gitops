@@ -1,5 +1,5 @@
 # GitLab OIDC → IAM role for ECR push (no EKS deploy)
-# Setup Topic 04 / 10 · SECURITY.md
+# Setup Topic 04 / 10 · docs/security.md
 
 variable "name" {
   type        = string
