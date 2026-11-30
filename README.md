@@ -11,15 +11,36 @@
 
 This repository is a platform engineering reference for running [Online Boutique](https://github.com/GoogleCloudPlatform/microservices-demo) on Amazon EKS. It brings together Terraform for the AWS foundation, Argo CD for GitOps delivery, Helm charts for the workloads, security and networking policy, on-cluster monitoring, and GitLab CI for image publish and digest updates.
 
-Container images are pinned by **digest** (a fixed content hash) rather than floating tags such as `:latest`. GitLab CI opens merge requests that change only those digests; **Argo CD** reconciles the cluster from Git. **CI never deploys** to the cluster: it can write to Git by opening a merge request, but it has no Kubernetes or cluster admin access.
+When CI deploys with moving tags—or when the pipeline itself runs `kubectl` or `argocd`—you end up with two sources of truth: the pipeline and Git. That makes it hard to answer what is running in each environment and harder still to review or roll back a release with confidence. This project keeps **one** source of truth: Git. Container images are pinned by **digest** (a fixed content hash) rather than floating tags such as `:latest`. GitLab CI opens merge requests that change only those digests; **Argo CD** reconciles the cluster from Git. **CI never deploys** to the cluster: it can write to Git by opening a merge request, but it has no Kubernetes or cluster admin access. CI builds or retags images, scans them, and signs them by digest. Kyverno signature and SBOM verification policies are configured in Audit mode, while digest and registry rules are enforced, so each promote step is reviewable and a bad release can be rolled back with `git revert`.
 
 This is a **closed reference architecture** built with production-oriented GitOps and security patterns. The path was implemented and tested, then the paid AWS resources were removed, so there is no live cluster to open today.
 
-## Problem it solves
+## Where to start
 
-When CI deploys with moving tags—or when the pipeline itself runs `kubectl` or `argocd`—you end up with two sources of truth: the pipeline and Git. That makes it hard to answer what is running in each environment and harder still to review or roll back a release with confidence.
+| I want to… | Read |
+|------------|------|
+| Understand the project in ~10 minutes | This README → [security](docs/security.md) → [Proof](#proof) → [ADR-0001](docs/adr/0001-digest-only-gitops.md) |
+| Review design and controls | [architecture](docs/architecture.md) · [security](docs/security.md) · [deployment](docs/guides/deployment.md) · [ADRs](docs/adr/) |
+| Rebuild or operate | [getting-started](docs/guides/getting-started.md) · [setup 01–14](docs/guides/setup/README.md) · [runbooks](docs/runbooks/) |
 
-This project keeps **one** source of truth: Git. CI builds or retags images, scans them, signs them by digest, and opens digest-only merge requests. Kyverno signature and SBOM verification policies are configured in Audit mode, while digest and registry rules are enforced. Argo CD syncs the cluster from Git, so each promote step is reviewable and a bad release can be rolled back with `git revert`.
+Skim = what and why. Design review = decisions and limits. Rebuild = ordered setup.
+
+Pillars and guides: [architecture](docs/architecture.md) · [security](docs/security.md) · [operations](docs/operations.md) · [getting-started](docs/guides/getting-started.md) · [deployment](docs/guides/deployment.md) · [implementation plan](docs/guides/implementation-plan.md) · [setup/](docs/guides/setup/README.md) · [runbooks/](docs/runbooks/README.md) · [adr/](docs/adr/0001-digest-only-gitops.md).
+
+## Repo map
+
+![Boutique EKS GitOps Platform — Repository Map and Navigation](assets/images/aws-eks-gitops-platform-architecture.png)
+
+```text
+boutique-eks-gitops/
+├── terraform/       # AWS foundation (VPC, EKS, ECR, IAM)
+├── gitops/          # Argo CD desired state, platform, env values
+├── charts/          # Boutique + redis Helm charts
+├── docs/            # Pillars, guides, setup 01–14, runbooks, ADRs
+├── tests/           # Policy and manifest checks
+├── assets/          # Proof images and repo map
+└── .gitlab-ci.yml   # CI rules (digest MRs; never deploys)
+```
 
 ## Architecture at a glance
 
@@ -58,6 +79,16 @@ Screenshots from the reference run (2026-07-19). The stack was deleted afterward
 
 ![Boutique dev homepage](assets/images/setup/09-boutique-dev-homepage.png)
 
+## Scope and limits
+
+This is a single AWS account and single-region demonstration—not multi-cluster high availability, and not a service that stays online. Prod shares the same cluster as `dev` and `stage` (namespaces only).
+
+Manual Argo CD sync is a deployment gate, not a substitute for GitLab approval controls. CODEOWNERS enforcement still depends on the matching project setting.
+
+GitLab CI stays off unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`, which avoids failed runs after teardown. CI’s AWS trust is not yet limited to protected branches (OIDC `gitlab_ref_pattern` TODO in `terraform/modules/iam_gitlab_oidc`).
+
+To build again, follow [setup 01–14](docs/guides/setup/README.md). This repository does not claim a formal security disclosure process; see [security](docs/security.md#what-is-intentionally-not-claimed).
+
 ## Tech stack
 
 | Area | Tools used in this repo |
@@ -68,47 +99,6 @@ Screenshots from the reference run (2026-07-19). The stack was deleted afterward
 | Monitoring | Prometheus · Loki · Grafana · Alertmanager |
 
 Security notes: [security](docs/security.md). Day-2 ops and runbooks: [operations](docs/operations.md).
-
-## Repo map
-
-![Boutique EKS GitOps Platform — Repository Map and Navigation](assets/images/aws-eks-gitops-platform-architecture.png)
-
-Folders by job: `terraform/` (AWS foundation), `gitops/` (desired state for Argo CD), `charts/` (app charts), `tests/` (policy checks), `.gitlab-ci.yml` (CI rules).
-
-## Where to start
-
-| I want to… | Read |
-|------------|------|
-| Understand the project in ~10 minutes | This README → [security](docs/security.md) → [Proof](#proof) → [ADR-0001](docs/adr/0001-digest-only-gitops.md) |
-| Review design and controls | [architecture](docs/architecture.md) · [security](docs/security.md) · [deployment](docs/guides/deployment.md) · [ADRs](docs/adr/) |
-| Rebuild or operate | [getting-started](docs/guides/getting-started.md) · [setup 01–14](docs/guides/setup/README.md) · [runbooks](docs/runbooks/) |
-
-Skim = what and why. Design review = decisions and limits. Rebuild = ordered setup.
-
-Phase story (optional): [implementation plan](docs/guides/implementation-plan.md).
-
-## Documentation map
-
-| Topic | Entry |
-|-------|--------|
-| Architecture | [`docs/architecture.md`](docs/architecture.md) |
-| Security | [`docs/security.md`](docs/security.md) |
-| Operations | [`docs/operations.md`](docs/operations.md) |
-| Decisions | [`docs/adr/`](docs/adr/0001-digest-only-gitops.md) |
-| Guides | [`docs/guides/getting-started.md`](docs/guides/getting-started.md) · [`docs/guides/deployment.md`](docs/guides/deployment.md) |
-| Implementation plan | [`docs/guides/implementation-plan.md`](docs/guides/implementation-plan.md) |
-| Setup (01–14) | [`docs/guides/setup/`](docs/guides/setup/README.md) |
-| Runbooks | [`docs/runbooks/`](docs/runbooks/README.md) |
-
-## Scope and limits
-
-This is a single AWS account and single-region demonstration—not multi-cluster high availability, and not a service that stays online. Prod shares the same cluster as `dev` and `stage` (namespaces only).
-
-Manual Argo CD sync is a deployment gate, not a substitute for GitLab approval controls. CODEOWNERS enforcement still depends on the matching project setting.
-
-GitLab CI stays off unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`, which avoids failed runs after teardown. CI’s AWS trust is not yet limited to protected branches (OIDC `gitlab_ref_pattern` TODO in `terraform/modules/iam_gitlab_oidc`).
-
-To build again, follow [setup 01–14](docs/guides/setup/README.md). This repository does not claim a formal security disclosure process; see [security](docs/security.md#what-is-intentionally-not-claimed).
 
 ## License
 
