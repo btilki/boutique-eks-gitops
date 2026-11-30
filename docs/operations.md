@@ -1,10 +1,10 @@
 # Operations
 
-Day-2 guide for the **boutique-eks-gitops** reference platform. This page says **how to operate** when a cluster exists. For step-by-step symptom fixes, use [`docs/runbooks/`](runbooks/README.md).
+Day-2 guide for the **boutique-eks-gitops** reference platform. This page explains **how to operate** when a cluster exists. For step-by-step symptom fixes, use [`docs/runbooks/`](runbooks/README.md).
 
-**Current state:** The closed reference architecture was **torn down** (no live EKS). The steps below describe the intended lifecycle. To build again: [getting-started](guides/getting-started.md) and [setup 01–14](guides/setup/README.md). Phase map: [implementation plan](guides/implementation-plan.md).
+**Current state:** The closed reference architecture was **torn down**, so there is no live EKS cluster. The steps below describe the intended lifecycle. To build again, start with [getting-started](guides/getting-started.md) and [setup 01–14](guides/setup/README.md). Phase map: [implementation plan](guides/implementation-plan.md).
 
-Related: [architecture](architecture.md) (install order, components) · [security](security.md) (CI and admission rules) · [guides/deployment.md](guides/deployment.md) (promote summary).
+Related: [architecture](architecture.md) (install order and components) · [security](security.md) (CI and admission rules) · [guides/deployment.md](guides/deployment.md) (promotion summary).
 
 ## Day-2 overview
 
@@ -18,9 +18,9 @@ Related: [architecture](architecture.md) (install order, components) · [securit
 | Prod gate | Workload ApplicationSet sets `autoSync: false` for `prod` |
 | Git protection | `CODEOWNERS` on `/gitops/envs/prod/**` (GitLab code-owner approval is **design intent**—see [security](security.md)) |
 
-**Daily rhythm:** Merge Git → check Argo health → sync when allowed → confirm digests and ingress → use monitoring and runbooks if something breaks.
+**Daily rhythm:** Merge to Git, check Argo CD health, sync when the policy allows it, confirm digests and ingress, then use monitoring and runbooks if something breaks.
 
-**CI note:** With `ENABLE_REFERENCE_CI`, default-branch pipelines may open **dev-only** digest MRs. Stage and prod still need **your** Git changes plus Argo sync ([security](security.md#supply-chain)).
+**CI note:** With `ENABLE_REFERENCE_CI`, default-branch pipelines may open **dev-only** digest MRs. Stage and prod still need human Git changes plus Argo CD sync ([security](security.md#supply-chain)).
 
 ## Deploy and promote
 
@@ -77,7 +77,7 @@ Admission and supply chain during incidents: [security](security.md).
 
 ## Disaster recovery / rebuild
 
-**After teardown:** Terraform state and AWS objects from the reference run are **gone** unless you created them again. Recovery means **rebuild from Git**, not failover to a warm standby.
+**After teardown:** Terraform state and AWS objects from the reference run are **gone** unless you recreate them. Recovery means **rebuild from Git**, not failover to a warm standby.
 
 | Phase | Entry |
 |-------|--------|

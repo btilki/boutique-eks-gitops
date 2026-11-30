@@ -11,23 +11,23 @@ Pins: [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)
 
 ## Topic goal
 
-Provision the AWS foundation so later topics get a Ready EKS cluster, registries, DNS/TLS inputs, and least-privilege identities for GitLab CI and platform controllers. This topic creates the VPC (one NAT gateway), ECR repositories, IAM roles (GitLab OIDC for CI and IRSA for controllers), and a managed node group.
+Provision the AWS foundation so later topics receive a Ready EKS cluster, container registries, DNS and TLS inputs, and least-privilege identities for GitLab CI and platform controllers. This topic creates the VPC with one NAT gateway, ECR repositories, IAM roles (GitLab OIDC for CI and IRSA for controllers), and a managed node group.
 
 ## Why this topic is required
 
-Every platform and app topic depends on live networking, Kubernetes, ECR, and IAM. This apply is the first high-cost step. **Treat plan review as mandatory**.
+Every platform and application topic depends on live networking, Kubernetes, ECR, and IAM. This apply is the first high-cost step in the sequence; treat plan review as mandatory before you approve it.
 
 ## Before you begin
 
-- Topic 03: remote state init works (`terraform/backend.hcl` present, gitignored).
-- Route53 zone `biroltilki.art` in the same AWS account (Topic 01).
-- Know your GitLab `path_with_namespace` for `gitlab_project_path`.
-- **Cost impact: HIGH** — EKS control plane + 3× `m6i.large` + NAT Gateway. Confirm budget; teardown is Topic 14.
-- Read [cost model](../../architecture.md#key-trade-offs).
+- Topic 03 is complete: remote state init works (`terraform/backend.hcl` is present and gitignored).
+- The Route53 zone `biroltilki.art` lives in the same AWS account you verified in Topic 01.
+- You know your GitLab `path_with_namespace` value for `gitlab_project_path` in tfvars.
+- Cost impact is high: EKS control plane, three `m6i.large` nodes, and a NAT gateway. Confirm budget; teardown is Topic 14.
+- Read the [cost model](../../architecture.md#key-trade-offs) before you apply.
 
-**Do not** run `terraform destroy` mid-reference except in Topic 14 order — it removes the cluster.
+Do not run `terraform destroy` mid-reference except in Topic 14 order, because destroy removes the cluster and dependent identity wiring.
 
-Idempotent: re-plan and re-apply are safe when config is unchanged. Node group updates may roll nodes.
+Re-plan and re-apply are idempotent when configuration is unchanged. Node group updates may roll nodes.
 
 ---
 
@@ -39,7 +39,7 @@ Confirm Terraform modules exist and create a local `terraform.tfvars` from the e
 
 ### Why this step is required
 
-Wrong `gitlab_project_path` or open API CIDRs are hard to fix once habits form. Review prevents a bad apply.
+An incorrect `gitlab_project_path` or overly open API CIDRs are painful to fix after operators depend on them. Review here prevents a costly first apply.
 
 ### Commands
 
@@ -147,15 +147,15 @@ terraform show -no-color tfplan | head -100
 
 ### Recovery
 
-Fix tfvars/IAM; re-plan. Do not apply a plan you do not understand.
+Fix tfvars or IAM preconditions, then generate a new plan. Do not apply a plan you cannot explain line by line.
 
 ### Best practices
 
-Save plan log privately for change audit.
+Save the plan log privately for change audit.
 
 ### Security notes
 
-Reject any plan that adds AdministratorAccess to the GitLab CI role.
+Reject any plan that attaches AdministratorAccess to the GitLab CI role.
 
 ---
 
@@ -217,15 +217,15 @@ aws ec2 describe-nat-gateways --filter Name=tag:Project,Values=boutique-eks-gito
 
 ### Recovery
 
-`terraform destroy -target=module.network` only if nothing else depends on it yet; otherwise use Topic 14 order.
+Run `terraform destroy -target=module.network` only when no other modules depend on the VPC yet; otherwise follow Topic 14 teardown order.
 
 ### Best practices
 
-Prefer one full `terraform apply` over many `-target` applies for the final state.
+Prefer one full `terraform apply` over many `-target` applies when you want the final state to match the module graph.
 
 ### Security notes
 
-No public node subnets — nodes stay private.
+Worker nodes stay on private subnets; do not place nodes on public subnets for convenience.
 
 ---
 
@@ -584,15 +584,15 @@ kubectl get nodes --no-headers | awk '{print $2}' | grep -c '^Ready$'
 
 ### Recovery
 
-Fix IAM access entries; do not recreate VPC casually. Partner can help interpret `kubectl describe node`.
+Fix EKS access entries or IAM for the principal you use with kubectl. Do not recreate the VPC casually when nodes fail; inspect `kubectl describe node` output first.
 
 ### Best practices
 
-Keep one kubeconfig context name per cluster; avoid mixing accounts.
+Keep one kubeconfig context name per cluster and avoid mixing AWS accounts in the same kubeconfig file.
 
 ### Security notes
 
-Kubeconfig uses AWS IAM — protect your AWS session; no static cluster tokens in Git.
+Kubeconfig authentication uses AWS IAM. Protect your AWS session and never commit static cluster tokens to Git.
 
 ---
 

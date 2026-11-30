@@ -5,7 +5,7 @@ Setup: [Topic 05](../guides/setup/05-ingress-dns-tls.md), [09](../guides/setup/0
 
 ## Purpose
 
-Restore public HTTPS for Boutique and platform hostnames (ACM + ALB).
+Restore public HTTPS for Boutique and platform hostnames (ACM plus ALB).
 
 ## Quick triage
 
@@ -34,16 +34,16 @@ kubectl get ingress -A | grep -E 'frontend|grafana|argocd' || true
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| NXDOMAIN | external-dns / hostname annotation | Fix Ingress annotation; wait for DNS TTL |
-| Timeout | Security group / subnet tags | Check LB controller IAM + subnet tag `kubernetes.io/role/elb` |
-| SSL error | Wrong or missing ACM | Set `alb.ingress.kubernetes.io/certificate-arn` |
-| 502/503 | No healthy targets | Readiness probe; Rollout stuck (see [canary.md](canary.md)) |
-| ADDRESS empty | Controller / IAM | Ingress events; IRSA role ARN |
+| NXDOMAIN | external-dns or hostname annotation | Fix the Ingress annotation; wait for DNS TTL |
+| Timeout | Security group or subnet tags | Check LB controller IAM and subnet tag `kubernetes.io/role/elb` |
+| SSL error | Wrong or missing ACM cert | Set `alb.ingress.kubernetes.io/certificate-arn` |
+| 502/503 | No healthy targets | Check readiness probe; Rollout stuck (see [canary.md](canary.md)) |
+| ADDRESS empty | Controller or IAM | Read Ingress events; verify IRSA role ARN |
 
 ## Security
 
-- Do not open NodePorts or switch the ALB to HTTP-only “to debug.”
-- Fix target health first. Do not leave NetworkPolicies off for long.
+- Do not open NodePorts or switch the ALB to HTTP-only for debugging.
+- Fix target health first. Do not leave NetworkPolicies disabled for long.
 
 ## Related
 

@@ -11,20 +11,20 @@ Pins: Argo CD v2.14.x / Helm chart 7.8.14 ([`.gitlab-ci.yml` pins](../../../.git
 
 ## Topic goal
 
-Install Argo CD as the GitOps reconciler. Connect the GitLab repo and wire app-of-apps so platform components and env namespaces sync from Git. **Prod uses manual sync only**.
+Install Argo CD as the GitOps reconciler, connect the GitLab repository, and wire app-of-apps so platform components and environment namespaces sync from Git. Production uses manual sync only.
 
 ## Why this topic is required
 
-Topics 07–14 assume Argo reconciles desired state from this repository. Without Argo and without prod manual sync, you cannot enforce digest promotion and CODEOWNERS in practice.
+Topics 07 through 14 assume Argo CD reconciles desired state from this repository. Without Argo CD—and without manual sync on production—you cannot enforce digest promotion and CODEOWNERS in practice.
 
 ## Before you begin
 
-- Topic 05 controllers healthy; ACM ARN available.
-- This repository is pushed to GitLab on branch `main` (or update `targetRevision` consistently).
-- You have a GitLab Project Access Token or Deploy Token with `read_repository` (and `write` only if you choose HTTPS write — read is enough for Argo pull).
-- Files for Topic 06 present.
+- Topic 05 controllers are healthy and the ACM certificate ARN is available.
+- This repository is pushed to GitLab on branch `main` (or you update `targetRevision` consistently everywhere).
+- You have a GitLab Project Access Token or Deploy Token with `read_repository` (write scope is optional unless you choose HTTPS write; read is enough for Argo pull).
+- Topic 06 files are present in the repository.
 
-Idempotent: Helm upgrade and re-applying Applications are safe. **Do not** turn on automated sync for prod.
+Helm upgrade and re-applying Applications are idempotent. Do not enable automated sync for production in this topic.
 
 ---
 
@@ -90,15 +90,15 @@ kubectl -n argocd get ingress -o wide
 
 ### Recovery
 
-`helm upgrade --install` again; check `kubectl -n argocd logs deploy/argocd-server`.
+Run `helm upgrade --install` again, then inspect `kubectl -n argocd logs deploy/argocd-server` for chart or ingress errors.
 
 ### Best practices
 
-Prefer installing from the substituted `/tmp` values so the committed file can keep the placeholder for new clones — or commit the ARN if org policy allows.
+Prefer installing from substituted `/tmp` values so the committed file can keep the ACM placeholder for new clones, or commit the ARN when organization policy allows.
 
 ### Security notes
 
-Retrieve initial admin password next; rotate after first login. Never commit the password.
+Retrieve the initial admin password in the next step, rotate it after first login, and never commit the password to Git.
 
 ---
 
@@ -261,15 +261,15 @@ argocd repo list --grpc-web
 
 ### Recovery
 
-Remove failed repo entry; re-add; rotate leaked tokens immediately.
+Remove the failed repository entry, add credentials again, and rotate any token that may have leaked.
 
 ### Best practices
 
-Prefer project access tokens over personal tokens; document rotation owner.
+Prefer project access tokens over personal tokens and record who owns rotation.
 
 ### Security notes
 
-**Never commit** tokens, `repocreds` manifests with secrets, or PATs in `values.yaml`.
+Never commit tokens, `repocreds` manifests with secrets, or personal access tokens in `values.yaml`.
 
 ---
 
@@ -505,15 +505,15 @@ kubectl get ns prod
 
 ### Recovery
 
-Revert any UI enablement of prod auto-sync immediately; fix Git generator.
+If automated sync was enabled on production through the UI, disable it immediately and fix the ApplicationSet generator in Git.
 
 ### Best practices
 
-Screenshot or save jsonpath output as evidence for Topic 13 checklist.
+Save jsonpath output or a screenshot as evidence for the Topic 13 checklist.
 
 ### Security notes
 
-Turning on prod auto-sync is a serious config error for this reference — **fix it immediately**.
+Enabling automated sync on production is a serious configuration error for this reference; fix it before you continue.
 
 ---
 
@@ -562,15 +562,15 @@ Any failure — fix before Topic 07 policies.
 
 ### Recovery
 
-Re-run the failing step; do not add Kyverno on a broken Argo.
+Re-run the failing step from this topic. Do not install Kyverno while Argo CD is misconfigured.
 
 ### Best practices
 
-Commit ApplicationSet URL substitutions on `main` so clones match cluster.
+Commit ApplicationSet URL substitutions on `main` so fresh clones match what the cluster reconciles.
 
 ### Security notes
 
-Confirm CI still has no kubeconfig deploy path (ADR-0001).
+Confirm CI still has no kubeconfig deploy path, per ADR-0001.
 
 ---
 

@@ -2,18 +2,18 @@
 
 How to read this page:
 
-- **In the repo** — you can open a file and verify it.
-- **Design intent** — we aimed for this, but it may need a rebuild setting, a GitLab admin toggle, or changing a policy from `Audit` to `Enforce`.
+- **In the repo** — you can open a file and verify the claim directly.
+- **Design intent** — this is what the design aims for, but it may still need a rebuild setting, a GitLab admin toggle, or a policy change from `Audit` to `Enforce`.
 
 Related: [architecture](architecture.md). Decisions: [ADR-0001](adr/0001-digest-only-gitops.md) (CI does not deploy), [0006](adr/0006-cosign-signing-mode.md), [0007](adr/0007-admission-verify-and-sbom.md), [0003](adr/0003-tls-acm-alb.md), [0008](adr/0008-argocd-appprojects-sso.md), [0010](adr/0010-edge-waf-and-falco.md).
 
 ## Threat posture
 
-**Design intent:** A low-cost **closed reference architecture** using production-oriented GitOps and security patterns in one AWS account. Not a multi-tenant SaaS. Not a regulated production estate. The cluster was deleted after the milestones. Today the repo is proof and reusable config—not a live target.
+**Design intent:** A low-cost **closed reference architecture** that uses production-oriented GitOps and security patterns in a single AWS account. It is not a multi-tenant SaaS and not a regulated production estate. The cluster was deleted after the milestones, so today the repository is proof and reusable configuration rather than a live target.
 
-**In the repo:** Pipelines stay **off** unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`. That stops noisy failures after teardown when OIDC/ECR are gone.
+**In the repo:** Pipelines stay **off** unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`. That avoids noisy failures after teardown when OIDC and ECR are gone.
 
-**Design intent:** People with cloud admin rights are still trusted. The focus is **who may deploy** and **how images get into Git**—not a full zero-trust insider model.
+**Design intent:** People with cloud admin rights remain trusted. The focus is **who may deploy** and **how images enter Git**, not a full zero-trust model against every insider.
 
 ## Identity and access
 
@@ -33,7 +33,7 @@ Related: [architecture](architecture.md). Decisions: [ADR-0001](adr/0001-digest-
 - Turn on GitLab **Code owner approval** on the default branch, or `CODEOWNERS` is only documentation (see comments in `CODEOWNERS`).
 - Argo CD SSO / Dex and notification files under `gitops/bootstrap/argocd/hardening/` are **examples only** ([ADR-0008](adr/0008-argocd-appprojects-sso.md)).
 - On a real rebuild, tighten GitLab OIDC `gitlab_ref_pattern` to protected branches (TODO in `terraform/modules/iam_gitlab_oidc`).
-- Operators still run Terraform and hold EKS admin for bootstrap. That is on purpose and outside the CI role: CI can push to ECR and open **dev** digest MRs; it cannot administer the cluster.
+- Operators still run Terraform and hold EKS admin for bootstrap. That split is intentional and sits outside the CI role: CI can push to ECR and open **dev** digest MRs, but it cannot administer the cluster.
 
 ## Supply chain
 

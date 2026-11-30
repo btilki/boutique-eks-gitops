@@ -10,11 +10,11 @@ Milestone: M3 — Production path proven
 
 ## Topic goal
 
-Prove the production path end to end and capture evidence: checklist green, runbooks usable, digest → promote → prod manual sync and canary. Then go to **teardown (Topic 14)** immediately.
+Prove the production path end to end and capture evidence: a green checklist, usable runbooks, and a full digest → promote → production manual sync and canary sequence. Move to **teardown (Topic 14)** immediately afterward.
 
 ## Why this topic is required
 
-FR-10 needs operability artifacts and a path you have actually run. Do not mark the cluster done without evidence. **Do not leave billable resources running** after tests (FR-11 / Topic 14).
+FR-10 requires operability artifacts and a path you have actually executed, not only configured. Do not mark the cluster complete without evidence. **Do not leave billable resources running** after tests; FR-11 and Topic 14 expect prompt teardown.
 
 ## Before you begin
 
@@ -22,9 +22,9 @@ FR-10 needs operability artifacts and a path you have actually run. Do not mark 
 - Access to GitLab MRs, Argo UI/CLI, cluster `kubectl`, and the inbox used for Alertmanager.
 - Topic 13 files on `main` (this guide, checklist, and runbooks).
 
-**Cost:** No new always-on resources. The cluster still costs ~$15–20/day until Topic 14.
+**Cost:** This topic does not add new always-on resources. The existing cluster still costs roughly $15–20 per day until Topic 14 destroys it.
 
-**Idempotent:** You can re-walk the checklist safely. Do not mark PASS without evidence.
+**Idempotent:** You can re-walk the checklist safely. Do not record PASS without attached evidence for each Must row.
 
 ---
 
@@ -36,7 +36,7 @@ Complete [`docs/guides/setup/13-production-readiness.md`](13-production-readines
 
 ### Why this step is required
 
-M3 is evidence-based. Unticked Must items block sign-off.
+Milestone M3 is evidence-based. Any open Must item on the checklist blocks sign-off until you record proof.
 
 ### Commands
 
@@ -106,7 +106,7 @@ Confirm the minimum runbook set exists and you can reach it from the checklist o
 
 ### Why this step is required
 
-On-call work should follow runbooks, not chat history.
+Future operators should follow indexed runbooks during incidents instead of reconstructing steps from chat history.
 
 ### Commands
 
@@ -167,7 +167,7 @@ Fill checklist section E with one full production path: CI digest MR → promote
 
 ### Why this step is required
 
-M3 is not done until the production path is proved, not only separate component checks.
+Milestone M3 is incomplete if you only verified individual components. Section E must show one coherent production path from CI through canary.
 
 ### Commands
 
@@ -241,7 +241,7 @@ Sign the checklist PASS/FAIL. On PASS, mark ROADMAP phases 1–10 ✅ and **star
 
 ### Why this step is required
 
-This closes Milestone M3 and triggers required teardown for short-lived clusters.
+Sign-off closes Milestone M3 and triggers mandatory teardown for short-lived reference clusters so cost and attack surface do not linger.
 
 ### Commands
 
@@ -302,7 +302,7 @@ Teardown reduces attack surface and spend. Treat it as routine security hygiene.
 | ROADMAP 1–10 ✅ | After checklist sign-off |
 | Teardown started | Topic 14 evidence notes in progress |
 
-**Cost check:** Cluster still on — **Topic 14 next, same session if possible.**
+**Cost check:** The cluster remains billable until destroy finishes. Start **Topic 14 in the same session** when M3 passes.
 
 ---
 
@@ -318,9 +318,9 @@ Teardown reduces attack surface and spend. Treat it as routine security hygiene.
 
 ## What you achieved
 
-- M3 evidence pack and checklist
-- Operability runbooks for ingress, Argo, Kyverno, and canary
-- Clear handoff to mandatory teardown
+- An M3 evidence pack with a signed production readiness checklist
+- A minimum operability runbook set for ingress, Argo, Kyverno, and canary flows
+- A documented handoff to mandatory teardown in Topic 14
 
 ## Next topic
 

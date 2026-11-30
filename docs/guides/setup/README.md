@@ -1,12 +1,12 @@
 # Setup guide (topics 01–14)
 
-Step-by-step rebuild path for the **closed reference architecture**. Follow topics in order. There is no live AWS stack from the last run—these guides are for executing a new provision + teardown cycle.
+This directory is the step-by-step rebuild path for the closed reference architecture. Follow topics in order. There is no live AWS stack from the last run; these guides describe how to execute a new provision-and-teardown cycle.
 
 Related: [getting started](../getting-started.md) · [implementation plan](../implementation-plan.md) · [architecture](../../architecture.md) · [operations](../../operations.md) · [security](../../security.md)
 
-**Authority:** For CLI/order of operations during bootstrap, this directory wins over short guide stubs. Module READMEs under `terraform/` and `gitops/` remain the file-level map.
+**Authority:** During bootstrap, this directory overrides shorter guide stubs for CLI commands and step order. Module READMEs under `terraform/` and `gitops/` remain the file-level map.
 
-Topics **15–19** (supply-chain enforce, extra CI gates, Argo hardening, analysis templates, WAF/Falco) were **scaffolds only** and are **not** restored here.
+Topics 15–19 (supply-chain enforce, extra CI gates, Argo hardening, analysis templates, WAF/Falco) were scaffolds only and are not restored in this sequence.
 
 ## Topic sequence
 
@@ -27,7 +27,7 @@ Topics **15–19** (supply-chain enforce, extra CI gates, Argo hardening, analys
 | 13 | Production reference checklist | [13-production-readiness.md](13-production-readiness.md) |
 | 14 | Teardown | [14-teardown.md](14-teardown.md) |
 
-Dependency: complete 01 → 14 in order. Topic 10 also needs GitLab OIDC from topic 04. Topic 14 may run early on abort—still use ordered destroy ([runbook](../../runbooks/teardown.md)).
+Complete topics 01 through 14 in order. Topic 10 also depends on GitLab OIDC from Topic 04. If you abort early, you may run Topic 14 before later milestones, but still follow the ordered destroy steps in the [teardown runbook](../../runbooks/teardown.md).
 
 ## Conventions (short)
 

@@ -10,22 +10,22 @@ Related ADRs: None (operational bootstrap) · Pins: [`.gitlab-ci.yml` pins](../.
 
 ## Topic goal
 
-Set up durable, locked Terraform remote state so Topic 04 and later applies are safe across sessions. Do not rely on local `terraform.tfstate` files. State lives in S3 with a DynamoDB lock table.
+Configure durable, locked Terraform remote state so Topic 04 and later applies remain safe across sessions and operators. Do not rely on local `terraform.tfstate` files; state lives in S3 with a DynamoDB lock table.
 
 ## Why this topic is required
 
-Without remote state and locking, concurrent applies and laptop loss corrupt infrastructure truth. S3 versioning and DynamoDB locks are the standard backend for this reference ([FR-01](../../architecture.md)).
+Without remote state and locking, concurrent applies and a lost laptop can corrupt your single source of infrastructure truth. S3 versioning and DynamoDB locks are the standard backend for this reference ([FR-01](../../architecture.md)).
 
 ## Before you begin
 
-- Topics 01–02 complete (`make docs-check` passes).
-- AWS credentials for the reference account (`aws sts get-caller-identity` works in `eu-central-1`).
-- IAM permission to create S3 buckets, DynamoDB tables, and use them for state (typically admin for the reference).
-- Topic files are already present in the repo.
-- Cost impact (low): empty S3 bucket + small DynamoDB table — **destroy in Topic 14**.
-- **Do not** create VPC or EKS in this topic.
+- Topics 01 and 02 are complete (`make docs-check` passes).
+- AWS credentials work for the reference account (`aws sts get-caller-identity` succeeds in `eu-central-1`).
+- Your principal can create S3 buckets and DynamoDB tables and use them for state (admin is typical for this reference).
+- Topic 03 files are already present in the repository.
+- Cost impact is low: an empty S3 bucket and a small DynamoDB table — destroy both in Topic 14.
+- Do not create VPC or EKS in this topic.
 
-Idempotent: re-running `aws s3api create-bucket` or `create-table` fails if the names already exist. That is fine when you reuse them. Validate instead of recreating.
+This topic is idempotent: repeating `aws s3api create-bucket` or `create-table` fails when names already exist. That outcome is expected when you reuse existing resources; validate instead of recreating.
 
 ---
 
@@ -81,15 +81,15 @@ test -n "${TF_STATE_BUCKET}" && test -n "${TF_LOCK_TABLE}" && echo "names: OK"
 
 ### Recovery
 
-Choose new names before creating resources; renaming after creation means migrating state (avoid).
+Choose new names before you create resources. Renaming after state objects exist forces a migration; avoid that path.
 
 ### Best practices
 
-Include account ID in the bucket name for uniqueness; keep one lock table per reference.
+Include the account ID in the bucket name for global uniqueness and keep one lock table per reference.
 
 ### Security notes
 
-State files may contain sensitive values later. Encrypt the bucket (Step 3.2) and restrict bucket IAM to operators.
+State files may contain sensitive attributes later. Encrypt the bucket in Step 3.2 and restrict S3 IAM to operators who run Terraform.
 
 ---
 
@@ -201,7 +201,7 @@ Expect: `Status=Enabled` versioning; `AES256` rule; all public-access flags `tru
 
 ### Recovery
 
-If you created a wrongly configured bucket: fix versioning/encryption/public access with the `put-*` commands above. If wrong name/region: empty and delete bucket, recreate (only safe before state objects exist).
+If the bucket exists but settings are wrong, repair versioning, encryption, and public access with the `put-*` commands above. If the name or region is wrong, empty and delete the bucket, then recreate — only when no state objects are stored yet.
 
 ```bash
 # ONLY if bucket is empty / unused — destructive
@@ -214,7 +214,7 @@ Do not enable static website hosting. Do not grant public read for “convenienc
 
 ### Security notes
 
-Limit who can `s3:GetObject` / `s3:PutObject` on this bucket to platform operators. State may later include resource attributes.
+Limit `s3:GetObject` and `s3:PutObject` on this bucket to platform operators. State may later include resource attributes you should not publish broadly.
 
 ---
 
@@ -371,15 +371,15 @@ test -f terraform/envs/prod/versions.tf
 
 ### Recovery
 
-Delete local `terraform/backend.hcl` and recreate from example. Do not force-add it to Git.
+Delete the local `terraform/backend.hcl` and recreate it from `backend.hcl.example`. Do not force-add `backend.hcl` to Git.
 
 ### Best practices
 
-Share bucket/table names via a secure channel with teammates; each clones example → local hcl.
+Share bucket and table names through a secure channel; each teammate copies the example file to a local `backend.hcl`.
 
 ### Security notes
 
-Never commit `backend.hcl` or paste it into public MRs. Account-specific names are sensitive inventory.
+Never commit `backend.hcl` or paste it into public merge requests. Account-specific names are sensitive inventory.
 
 ---
 
@@ -447,15 +447,15 @@ terraform providers
 
 ### Recovery
 
-Fix IAM or `backend.hcl`; re-run `terraform init -backend-config=../../backend.hcl -reconfigure`. Do not delete the bucket if unsure — stop and re-check IAM before deleting state.
+Fix IAM permissions or `backend.hcl`, then re-run `terraform init -backend-config=../../backend.hcl -reconfigure`. If you are unsure whether the bucket still holds state, stop and re-check IAM before deleting anything.
 
 ### Best practices
 
-Always `cd terraform/envs/prod` before init/plan/apply for this reference root module.
+Always `cd terraform/envs/prod` before init, plan, or apply for this reference root module.
 
 ### Security notes
 
-`.terraform/` is gitignored — never commit provider plugins or local state copies.
+`.terraform/` is gitignored; never commit provider plugins or local state copies.
 
 ---
 

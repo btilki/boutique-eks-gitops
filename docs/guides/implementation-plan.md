@@ -1,6 +1,6 @@
 # Implementation plan (slim)
 
-Optional background: **how the build was sequenced**. This is not a rebuild guide.
+Optional background on **how the build was sequenced**. This page is not a rebuild guide.
 
 | Need | Go here |
 |------|---------|
@@ -11,11 +11,11 @@ Optional background: **how the build was sequenced**. This is not a rebuild guid
 
 ## Goal
 
-Ship a **closed reference architecture** for Online Boutique on one EKS cluster where:
+Deliver a **closed reference architecture** for Online Boutique on one EKS cluster where:
 
 - **Git** is the only place that decides what runs ([ADR-0001](../adr/0001-digest-only-gitops.md)).
-- CI builds or retags images, scans, signs, and opens **dev** digest MRs—it never talks to the cluster.
-- People promote digests `dev → stage → prod`; prod needs a **manual** Argo CD sync.
+- CI builds or retags images, scans, signs, and opens **dev** digest MRs—without talking to the cluster.
+- People promote digests `dev → stage → prod`, and prod requires a **manual** Argo CD sync.
 - After proof, **teardown** stops AWS cost ([setup 14](setup/14-teardown.md)).
 
 ## Done means
@@ -24,14 +24,14 @@ For the closed reference run, “done” meant:
 
 1. Foundation up (VPC, EKS, ECR, DNS/TLS path).
 2. Argo CD syncs platform tools, then Boutique apps by digest.
-3. Digest → promote → prod manual sync (+ frontend canary where enabled) works.
+3. Digest → promote → prod manual sync (plus frontend canary where enabled) works end to end.
 4. Ordered teardown leaves no orphan billable stack.
 
-Proof screenshots (dev storefront, CI, Argo): [README — Proof](../../README.md#proof). Stage/prod sync, canary, and rollback crops were not kept there.
+Proof screenshots (dev storefront, CI, Argo CD): [README — Proof](../../README.md#proof). Stage/prod sync, canary, and rollback crops were not kept there.
 
 ## Phase map → setup topics
 
-Build order used for the reference. Use setup topics for CLI steps—not this page.
+This is the build order used for the reference. Use the setup topics for CLI steps—not this page.
 
 | Phase | What it delivered | Setup topics | Key ADRs |
 |------:|-------------------|--------------|----------|

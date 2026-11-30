@@ -11,11 +11,11 @@ Pins: Argo Rollouts v1.8.2 · Helm chart 2.39.5 ([`.gitlab-ci.yml` pins](../../.
 
 ## Topic goal
 
-Set up Argo Rollouts and run progressive frontend delivery with ALB traffic splitting on stage and prod. Dev stays on a plain Deployment.
+Install Argo Rollouts and run progressive frontend delivery with ALB traffic splitting on stage and production. The dev environment stays on a plain Deployment for faster digest feedback.
 
 ## Why this topic is required
 
-FR-09 needs canary on stage and prod. Without Rollouts and ALB weights, digest promotions are all-or-nothing cutovers.
+FR-09 requires canary behaviour on stage and prod. Without Rollouts and ALB weight steps, every digest promotion becomes an all-or-nothing cutover.
 
 ## Before you begin
 
@@ -24,9 +24,9 @@ FR-09 needs canary on stage and prod. Without Rollouts and ALB weights, digest p
 - Topic 12 files on `main` (this guide and repo files).
 - Optional: install `kubectl-argo-rollouts` for easier status and abort commands.
 
-**Cost:** Extra canary pods run during weight steps. The controller footprint is small.
+**Cost:** Extra canary pods run briefly during weight steps. The Rollouts controller itself adds only a small steady footprint.
 
-**Idempotent:** Re-syncing the Rollouts app is safe. The first switch from Deployment to Rollout may need a one-time prune of the old Deployment (Step 12.2).
+**Idempotent:** Re-syncing the Rollouts application is safe. The first switch from Deployment to Rollout may require a one-time prune of the old Deployment (Step 12.2).
 
 ---
 
@@ -38,7 +38,7 @@ Install the Rollouts controller (CRDs and controller) via ApplicationSet wave 25
 
 ### Why this step is required
 
-`Rollout` CRDs must exist before stage and prod frontend charts can render `kind: Rollout`.
+The `Rollout` CRD and controller must exist before stage and production frontend charts can render `kind: Rollout` instead of `Deployment`.
 
 ### Commands
 
@@ -105,7 +105,7 @@ Confirm the frontend chart emits a `Rollout` (not `Deployment`) when `canary.ena
 
 ### Why this step is required
 
-ALB canary needs Rollouts to own weighted target groups through Ingress action annotations.
+ALB canary traffic splitting depends on Rollouts patching Ingress action annotations and maintaining stable, canary, and root Services.
 
 ### Commands
 
@@ -184,7 +184,7 @@ Sync stage frontend, trigger a digest change or promote, and watch canary weight
 
 ### Why this step is required
 
-Confirm ALB weight steps on stage before you touch prod.
+Observing weight progression on stage confirms ALB wiring and digest updates before you run a slower production canary under manual sync.
 
 ### Commands
 
@@ -260,7 +260,7 @@ Apply prod frontend Rollout and canary through manual Argo sync after a CODEOWNE
 
 ### Why this step is required
 
-FR-09 includes prod. Prod must not auto-reconcile under the locked sync policy.
+FR-09 includes production. Production Rollouts must apply only after a CODEOWNERS-approved merge and a deliberate manual Argo sync.
 
 ### Commands
 
@@ -328,7 +328,7 @@ Know how to abort: revert the digest in Git for a lasting fix; use Rollout abort
 
 ### Why this step is required
 
-A bad canary must return to stable without `kubectl set image`.
+A bad canary must roll back to the last stable ReplicaSet without `kubectl set image`, using Git revert as the lasting source-of-truth fix.
 
 ### Commands
 
@@ -396,7 +396,7 @@ Confirm FR-09: Rollouts installed; stage and prod frontend canaries observed; ab
 
 ### Why this step is required
 
-The Topic 13 checklist expects canary evidence.
+The Topic 13 production readiness checklist expects evidence that Rollouts, ALB weights, and abort paths were exercised on stage and prod.
 
 ### Commands
 
@@ -472,10 +472,10 @@ Confirm no `:latest` and that digests stay enforced on canary pods.
 
 ## What you achieved
 
-- Argo Rollouts v1.8.2 on the cluster (wave 25)
-- Frontend progressive delivery on stage and prod via ALB weights
-- Dev unchanged (Deployment) for fast digest feedback
-- Abort path tied to Git revert
+- Argo Rollouts v1.8.2 running on the cluster (ApplicationSet wave 25)
+- Frontend progressive delivery on stage and prod through ALB weight steps
+- Dev unchanged on a Deployment for fast digest feedback from CI
+- Abort and recovery documented with Rollout abort plus Git revert
 
 ## Next topic
 

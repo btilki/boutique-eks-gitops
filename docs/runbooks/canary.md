@@ -5,7 +5,7 @@ Setup: [Topic 12](../guides/setup/12-canary-rollouts.md) · Rollback: [`../opera
 
 ## Purpose
 
-Stop a bad frontend canary and send traffic back to stable. Keep the lasting fix in Git.
+Stop a bad frontend canary and send traffic back to stable. Apply the lasting fix in Git.
 
 ## Scope
 
@@ -34,7 +34,7 @@ NS=stage   # or prod
 kubectl argo rollouts abort frontend -n "$NS"
 ```
 
-Then **always** fix Git (lasting recovery):
+Then fix Git every time so recovery lasts:
 
 ```bash
 # Prefer: git revert of the digest promote MR (see docs/operations.md#rollback)
@@ -45,11 +45,11 @@ Then **always** fix Git (lasting recovery):
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| Paused by design | Timed `pause` step | Wait, or `kubectl argo rollouts promote frontend -n $NS` if healthy |
-| ImagePullBackOff | Bad digest / ECR | Fix digest in Git; sync |
-| 503 mid-canary | Canary targets unhealthy | Pods Ready? See [ingress.md](ingress.md) |
-| Weights not changing | ALB trafficRouting / Ingress name | Confirm Rollout `trafficRouting.alb.ingress: frontend` |
-| AnalysisRun Failed | Smoke / Prom gate | `kubectl -n $NS get analysisrun`; fix URL/metrics or abort |
+| Paused by design | Timed `pause` step | Wait, or run `kubectl argo rollouts promote frontend -n $NS` if healthy |
+| ImagePullBackOff | Bad digest or ECR | Fix digest in Git; sync |
+| 503 mid-canary | Canary targets unhealthy | Confirm pods are Ready; see [ingress.md](ingress.md) |
+| Weights not changing | ALB trafficRouting or Ingress name | Confirm Rollout `trafficRouting.alb.ingress: frontend` |
+| AnalysisRun Failed | Smoke or Prom gate | `kubectl -n $NS get analysisrun`; fix URL/metrics or abort |
 | Deployment + Rollout | Leftover Deployment | Delete leftover `deploy/frontend` once |
 
 ## Promote early (healthy)
@@ -58,14 +58,14 @@ Then **always** fix Git (lasting recovery):
 kubectl argo rollouts promote frontend -n stage
 ```
 
-When safe, prefer finishing the timed steps so you have clear evidence.
+When it is safe, finishing the timed steps is still preferable so you retain clear evidence.
 
 ## What not to do
 
 | Anti-pattern | Why |
 |--------------|-----|
-| `kubectl set image` on the canary ReplicaSet | Drift; next sync fights you |
-| Scale canary to 0 only | Git digest still bad; next promote repeats the failure |
+| `kubectl set image` on the canary ReplicaSet | Creates drift; the next sync will fight you |
+| Scale canary to 0 only | Git still points at a bad digest; the next promote repeats the failure |
 | Enable prod auto-sync to “finish” the canary | Breaks the locked prod policy |
 
 ## Validation after recovery

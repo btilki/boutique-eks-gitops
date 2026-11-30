@@ -7,17 +7,17 @@ Creates / owns: [`docs/runbooks/teardown.md`](../../runbooks/teardown.md); evide
 Milestone 4 — Clean teardown  
 Related: [cost model](../../architecture.md#key-trade-offs) · [Setup guide](README.md) · [Runbook](../../runbooks/teardown.md)
 
-> This reference is already torn down. Topic 14 ran once; billable AWS resources from that build are gone. Use this topic on the next build after Milestone 3, or when you abort mid-run. Live step order: [runbook](../../runbooks/teardown.md). Keep teardown evidence in this topic (and Topic 13 sign-off) as you work.
+> This reference environment is already torn down. Topic 14 ran once, and billable AWS resources from that build are gone. Use this topic on the next build after Milestone 3, or when you abort mid-run. For live execution, follow the step order in the [runbook](../../runbooks/teardown.md). Record teardown evidence in this topic and in the Topic 13 sign-off as you work.
 
 ---
 
 ## Topic goal
 
-Tear down the reference in a fixed order so **no orphan billables** stay behind: GitOps prune (ALBs) → confirm edge cleanup → `terraform destroy` → optional state backend → orphan audit.
+Tear down the reference in a fixed order so **no orphan billables** remain: GitOps prune to release ALBs → confirm edge cleanup → `terraform destroy` → optional state backend removal → orphan audit.
 
 ## Why this topic is required
 
-FR-11 and the cost guardrail say short references must go away right after tests. **Leaving EKS, NAT, and ALBs running** is the biggest cost mistake and widens what attackers can hit.
+FR-11 and the cost guardrail require short-lived references to disappear soon after validation. **Leaving EKS, NAT gateways, and ALBs running** is the largest cost mistake and keeps an unnecessary attack surface in your account.
 
 ## Before you begin
 
@@ -26,11 +26,11 @@ FR-11 and the cost guardrail say short references must go away right after tests
 - Argo and kubeconfig work until the cluster is destroyed (keep a terminal open).
 - Read [`docs/runbooks/teardown.md`](../../runbooks/teardown.md) once end to end.
 
-This topic deletes the cluster and network. Repo docs stay; a rebuild starts again at Topic 03/04.
+This topic deletes the cluster and network. Repository documentation stays in Git; a rebuild starts again at Topic 03 or 04.
 
-**Cost:** You want hourly EKS, NAT, and ALB charges to stop. Check the next-day bill if you need proof.
+**Cost:** The goal is to stop hourly EKS, NAT, and ALB charges. Check Cost Explorer or the next-day bill if you need confirmation.
 
-**Idempotent:** Running destroy again on empty state should plan zero resources. Re-running the audit is safe.
+**Idempotent:** Running destroy again against empty state should plan zero resources. Re-running the orphan audit is safe.
 
 ---
 
@@ -42,7 +42,7 @@ Turn off schedules that recreate load. Delete Boutique and platform Ingress path
 
 ### Why this step is required
 
-If the VPC is destroyed while controller-managed ALBs still exist, destroy fails or leaves orphan ELBv2 objects and ENIs.
+If Terraform destroys the VPC while controller-managed ALBs still exist, destroy often fails or leaves orphan ELBv2 load balancers and ENIs that block subnet deletion.
 
 ### Commands
 
@@ -131,7 +131,7 @@ Check AWS before Terraform destroy so load balancer ENIs do not block the run.
 
 ### Why this step is required
 
-ENIs stuck in subnets are a common reason EKS/VPC destroy fails.
+Load balancer ENIs that remain attached to subnets are a common reason EKS and VPC destroy runs fail halfway through.
 
 ### Commands
 
@@ -202,7 +202,7 @@ Destroy EKS, node groups, NAT, VPC, IAM roles/OIDC, ECR (as coded), ACM resource
 
 ### Why this step is required
 
-This step stops most cost: control plane, nodes, and NAT.
+Foundation destroy removes the control plane, worker nodes, and NAT gateways—the main hourly charges in this reference.
 
 ### Commands
 
@@ -273,7 +273,7 @@ Choose whether to keep an empty backend or delete the bucket and DynamoDB table.
 
 ### Why this step is required
 
-The state backend is cheap but still an account resource. Deleting it early drops your destroy audit trail mid-run.
+The remote state backend is inexpensive but still an account asset. Deleting it before destroy completes can erase the audit trail you need if apply fails partway through.
 
 ### Commands
 
@@ -341,7 +341,7 @@ Show there is no EKS cluster, no reference NAT, no stray ALBs, and no running no
 
 ### Why this step is required
 
-Milestone 4 needs explicit AWS checks, not only “terraform said ok”.
+Milestone M4 needs explicit AWS API checks, not only a successful Terraform exit code.
 
 ### Commands
 
@@ -419,7 +419,7 @@ Finish Topic 14 evidence notes and declare the reference closed (bill stopped or
 
 ### Why this step is required
 
-Closes FR-11 and Milestone 4.
+This step closes FR-11 and Milestone M4 by recording evidence and confirming billables stopped or residuals are documented.
 
 ### Commands
 
@@ -497,16 +497,16 @@ Revoke temporary AWS keys created for the reference if any (prefer SSO/OIDC only
 
 ## Early abort path
 
-If you stop after Topics 04–12 without Milestone 3, **still run Steps 14.1→14.6** from the furthest resources you created. Skip checklist Milestone 3; still fill Topic 14 evidence notes.
+If you stop after Topics 04–12 without completing Milestone M3, **still run Steps 14.1 through 14.6** against whatever resources you created. You may skip the M3 checklist, but you must still complete Topic 14 evidence notes.
 
 ---
 
 ## What you achieved
 
-- Ordered teardown without orphan billables
-- Milestone 4 evidence in Topic 14 evidence notes
-- Reference closed (repo kept for rebuild)
+- An ordered teardown sequence that avoids orphan billables
+- Milestone M4 evidence captured in Topic 14 evidence notes
+- A closed reference environment while the Git repository remains for rebuild
 
 ## Next
 
-After teardown, the reference is closed. A rebuild starts at [`01-prerequisites.md`](01-prerequisites.md) Step 1.1.
+After teardown completes, the reference is closed. A full rebuild starts at [`01-prerequisites.md`](01-prerequisites.md) Step 1.1.

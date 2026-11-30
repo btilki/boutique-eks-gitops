@@ -1,10 +1,10 @@
 # Getting started
 
-Short path to **rebuild** this platform. The last run was **torn down**—you create AWS resources again. System map: [architecture](../architecture.md).
+This page is the short path to **rebuild** the platform. The last reference run was **torn down**, so you create AWS resources again. For the system map, see [architecture](../architecture.md).
 
-**Full steps:** follow [`docs/guides/setup/`](setup/README.md) topics **01 → 14**. That is the path used for the closed reference. This page is only the overview; setup has the CLI details.
+**Full steps:** follow [`docs/guides/setup/`](setup/README.md) topics **01 → 14**. That sequence is what the closed reference used. This page stays an overview; the setup topics hold the CLI detail.
 
-Optional: why the work was ordered that way — [implementation plan](implementation-plan.md) (phase map only; not a rebuild guide).
+Optional background on why the work was ordered that way: [implementation plan](implementation-plan.md) (phase map only—not a rebuild guide).
 
 ## Prerequisites
 

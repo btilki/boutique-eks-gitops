@@ -9,23 +9,23 @@
 
 ## What this is
 
-This repo is a platform engineering reference implementation for [Online Boutique](https://github.com/GoogleCloudPlatform/microservices-demo) on Amazon EKS. It includes Terraform, Argo CD, Helm charts, security policy, monitoring, and GitLab CI.
+This repository is a platform engineering reference for running [Online Boutique](https://github.com/GoogleCloudPlatform/microservices-demo) on Amazon EKS. It brings together Terraform for the AWS foundation, Argo CD for GitOps delivery, Helm charts for the workloads, security and networking policy, on-cluster monitoring, and GitLab CI for image publish and digest updates.
 
-Images are pinned by **digest** (a fixed content hash), not by floating tags like `:latest`. GitLab CI opens merge requests that only change those digests. **Argo CD** applies what is in Git. **CI never deploys** to the cluster. CI does write to Git (it opens a merge request), but it has no cluster access.
+Container images are pinned by **digest** (a fixed content hash) rather than floating tags such as `:latest`. GitLab CI opens merge requests that change only those digests; **Argo CD** reconciles the cluster from Git. **CI never deploys** to the cluster: it can write to Git by opening a merge request, but it has no Kubernetes or cluster admin access.
 
-This is a **closed reference architecture** using production-oriented GitOps and security patterns: the path was built and tested, then the paid AWS resources were deleted. There is no live cluster to open today.
+This is a **closed reference architecture** built with production-oriented GitOps and security patterns. The path was implemented and tested, then the paid AWS resources were removed, so there is no live cluster to open today.
 
 ## Problem it solves
 
-If CI deploys with moving tags, or runs `kubectl` / `argocd` itself, you get two sources of truth: the pipeline and Git. It is hard to answer “what is running?” and hard to review a release.
+When CI deploys with moving tags—or when the pipeline itself runs `kubectl` or `argocd`—you end up with two sources of truth: the pipeline and Git. That makes it hard to answer what is running in each environment and harder still to review or roll back a release with confidence.
 
-This project keeps **one** source of truth: Git. CI builds or retags images, scans them, signs them by digest, and opens digest-only merge requests. Kyverno signature and SBOM verification policies are configured in Audit mode. Argo CD syncs the cluster from Git. You can review each promote step and roll back with `git revert`.
+This project keeps **one** source of truth: Git. CI builds or retags images, scans them, signs them by digest, and opens digest-only merge requests. Kyverno signature and SBOM verification policies are configured in Audit mode, while digest and registry rules are enforced. Argo CD syncs the cluster from Git, so each promote step is reviewable and a bad release can be rolled back with `git revert`.
 
 ## Architecture at a glance
 
-One EKS cluster. Three namespaces: `dev`, `stage`, and `prod`. Prod sync in Argo CD is **manual**. Public HTTPS uses ACM on an ALB. The platform layer includes Kyverno, External Secrets, and NetworkPolicy. Signature and SBOM checks in Kyverno are in Audit mode; digest and registry rules are enforced.
+One EKS cluster hosts three namespaces—`dev`, `stage`, and `prod`—with **manual** Argo CD sync for prod. Public HTTPS terminates on an ALB with an ACM certificate. The platform layer includes Kyverno, External Secrets, and NetworkPolicy. Signature and SBOM checks in Kyverno remain in Audit mode; digest shape and ECR allowlist rules are enforced.
 
-CI opens digest-only merge requests for **dev**; stage and prod promotions are created by humans, and prod requires a separate manual Argo CD sync.
+CI opens digest-only merge requests for **dev** only. Stage and prod promotions are created by people, and prod also requires a separate manual Argo CD sync.
 
 More detail: [architecture](docs/architecture.md). Main decision: [ADR-0001](docs/adr/0001-digest-only-gitops.md).
 
@@ -44,7 +44,7 @@ CI opens **dev** digest MRs only. Stage and prod promotions are human-reviewed; 
 
 ## Proof
 
-Screenshots from the reference run (2026-07-19). The stack was deleted after that—these are history, not a live demo. More images: `assets/images/setup/`. Not shown here: stage/prod sync, canary run, or rollback—those paths exist in Git but were not captured in these crops.
+Screenshots from the reference run (2026-07-19). The stack was deleted afterward, so these images are historical evidence rather than a live demo. More captures live under `assets/images/setup/`. Stage/prod sync, canary, and rollback paths exist in Git but were not captured in these crops.
 
 **Argo CD** — apps Healthy on `argocd.boutique.biroltilki.art` (a few were OutOfSync in this crop; expected for prod apps until a manual sync):
 
@@ -75,12 +75,17 @@ Security notes: [security](docs/security.md). Day-2 ops and runbooks: [operation
 
 Folders by job: `terraform/` (AWS foundation), `gitops/` (desired state for Argo CD), `charts/` (app charts), `tests/` (policy checks), `.gitlab-ci.yml` (CI rules).
 
-## Quick start
+## Where to start
 
-Short overview: [Getting started](docs/guides/getting-started.md).  
-Step-by-step rebuild: [Setup topics 01–14](docs/guides/setup/README.md).  
-Build sequence (optional): [Implementation plan](docs/guides/implementation-plan.md).  
-Promote and tear down: [Deployment](docs/guides/deployment.md).
+| I want to… | Read |
+|------------|------|
+| Understand the project in ~10 minutes | This README → [security](docs/security.md) → [Proof](#proof) → [ADR-0001](docs/adr/0001-digest-only-gitops.md) |
+| Review design and controls | [architecture](docs/architecture.md) · [security](docs/security.md) · [deployment](docs/guides/deployment.md) · [ADRs](docs/adr/) |
+| Rebuild or operate | [getting-started](docs/guides/getting-started.md) · [setup 01–14](docs/guides/setup/README.md) · [runbooks](docs/runbooks/) |
+
+Skim = what and why. Design review = decisions and limits. Rebuild = ordered setup.
+
+Phase story (optional): [implementation plan](docs/guides/implementation-plan.md).
 
 ## Documentation map
 
@@ -97,13 +102,13 @@ Promote and tear down: [Deployment](docs/guides/deployment.md).
 
 ## Scope and limits
 
-This is a single AWS account and single region demo—not multi-cluster high availability, and not a service that stays online. Prod shares the same cluster as `dev` and `stage` (namespaces only).
+This is a single AWS account and single-region demonstration—not multi-cluster high availability, and not a service that stays online. Prod shares the same cluster as `dev` and `stage` (namespaces only).
 
-Manual Argo CD sync is a deployment gate, not a substitute for GitLab approval controls; CODEOWNERS enforcement requires the corresponding project setting.
+Manual Argo CD sync is a deployment gate, not a substitute for GitLab approval controls. CODEOWNERS enforcement still depends on the matching project setting.
 
-GitLab CI stays off unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`. That avoids failed runs after teardown. CI’s AWS trust is not yet limited to protected branches (OIDC `gitlab_ref_pattern` TODO in `terraform/modules/iam_gitlab_oidc`).
+GitLab CI stays off unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`, which avoids failed runs after teardown. CI’s AWS trust is not yet limited to protected branches (OIDC `gitlab_ref_pattern` TODO in `terraform/modules/iam_gitlab_oidc`).
 
-To build again, follow [setup 01–14](docs/guides/setup/README.md). This repo does not claim a formal security disclosure process; see [security](docs/security.md#what-is-intentionally-not-claimed).
+To build again, follow [setup 01–14](docs/guides/setup/README.md). This repository does not claim a formal security disclosure process; see [security](docs/security.md#what-is-intentionally-not-claimed).
 
 ## License
 

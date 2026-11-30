@@ -10,21 +10,21 @@ Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0002](../../adr/0
 
 ## Topic goal
 
-Put the control-plane repo spine in place so Topics 03+ have a stable layout, pinned versions, recorded decisions, and lint hooks. This topic does not create AWS resources.
+Establish the control-plane repository spine so Topics 03 and later share a stable layout, pinned versions, recorded decisions, and local lint hooks. This topic does not create AWS resources.
 
 ## Why this topic is required
 
-Terraform modules, GitOps manifests, and CI need an agreed tree and ADRs before the first `terraform apply`. Skipping foundation causes path drift, missing prod CODEOWNERS, and undocumented decisions.
+Terraform modules, GitOps manifests, and CI need an agreed directory tree and accepted ADRs before the first `terraform apply`. Skipping foundation work leads to path drift, missing production CODEOWNERS rules, and decisions that exist only in chat.
 
 ## Before you begin
 
 - Topic 01 Step 1.12 checklist passed.
-- Working tree is a Git repo with `origin` on GitLab (Topic 01 Steps 1.8–1.10).
-- Working tree contains Topic 02 files (if a path is missing, stop and restore from Git / the topic files already in the repo).
-- No `terraform apply` in this topic.
+- Your working tree is a Git repository with `origin` pointing at GitLab (Topic 01 Steps 1.8–1.10).
+- The working tree already contains Topic 02 files; if a path is missing, stop and restore from Git or from the topic delivery in the repository.
+- Do not run `terraform apply` in this topic.
 - Prefer verifying existing files over recreating them by hand.
 
-Idempotent: re-running validation is safe. Re-create files only when they are missing.
+This topic is idempotent: re-running validation is safe. Re-create files only when they are missing.
 
 ---
 
@@ -36,7 +36,7 @@ Confirm the approved repository layout exists on disk.
 
 ### Why this step is required
 
-Later topics write into these paths. Missing directories break GitOps and Terraform work.
+Later topics write into these paths. Missing directories block GitOps manifests and Terraform modules from landing in the expected locations.
 
 ### Commands
 
@@ -86,15 +86,15 @@ test -d terraform && test -d gitops && test -d charts && test -d docs/adr && ech
 
 ### Recovery
 
-Restore from Git history or re-copy topic artifacts; do not invent a second structure.
+Restore the tree from Git history or re-copy the Topic 02 delivery. Do not invent a parallel directory layout.
 
 ### Best practices
 
-Keep `.gitkeep` in empty dirs until real manifests land.
+Keep `.gitkeep` in empty directories until real manifests land.
 
 ### Security notes
 
-Do not place credentials under these directories.
+Do not store credentials under these directories, even temporarily.
 
 ---
 
@@ -157,7 +157,7 @@ Ensure architecture summary and deep docs are present and marked accepted for im
 
 ### Why this step is required
 
-Setup topics point design questions to architecture docs. Missing docs force guesses during apply.
+Setup topics refer design questions to architecture documentation. Without those files, implementers guess during `terraform apply` and Helm installs.
 
 ### Commands
 
@@ -191,15 +191,15 @@ echo "architecture: OK"
 
 ### Recovery
 
-Pull latest `docs/architecture.md` from Topic 02 delivery.
+Pull the latest `docs/architecture.md` from the Topic 02 delivery or from `main` on GitLab.
 
 ### Best practices
 
-Link ADRs from architecture index when reviewing MRs.
+Link ADRs from the architecture index when you review merge requests.
 
 ### Security notes
 
-Architecture security section is normative for Topics 07 and 10.
+The architecture security section is normative for Topics 07 and 10; treat it as a requirement, not background reading.
 
 ---
 
@@ -246,15 +246,15 @@ grep -l 'Status:\*\* Accepted' docs/adr/000*.md | wc -l
 
 ### Recovery
 
-Restore ADR files from Topic 02 delivery; do not renumber without updating all links.
+Restore ADR files from the Topic 02 delivery. Do not renumber ADRs without updating every link that references them.
 
 ### Best practices
 
-New decisions get the next ADR number (0006 reserved for cosign in Topic 10).
+Record new decisions in the next ADR number (0006 remains reserved for cosign in Topic 10).
 
 ### Security notes
 
-ADR-0001 forbids CI cluster deploy — enforce in Topic 10 review.
+ADR-0001 forbids CI cluster deploy; enforce that rule during Topic 10 review.
 
 ---
 
@@ -311,15 +311,15 @@ make docs-check
 
 ### Recovery
 
-Restore meta files from Topic 02 delivery; fix fmt; re-run `make docs-check`.
+Restore meta files from the Topic 02 delivery, fix Terraform formatting if needed, and re-run `make docs-check`.
 
 ### Best practices
 
-Never weaken `.gitignore` to commit `tfvars` with secrets.
+Never weaken `.gitignore` to commit `tfvars` files that contain secrets.
 
 ### Security notes
 
-`detect-private-key` hook is a backstop — not a substitute for discipline.
+The `detect-private-key` pre-commit hook is a backstop, not a substitute for careful review before commit.
 
 ---
 
@@ -331,7 +331,7 @@ Confirm navigational READMEs and security summary exist.
 
 ### Why this step is required
 
-Onboarding and MR review need entrypoints before modules and charts are filled in.
+Onboarding and merge request review need clear entrypoints before modules and charts are fully populated.
 
 ### Commands
 
@@ -369,15 +369,15 @@ echo "stubs: OK"
 
 ### Recovery
 
-Re-copy stub files; do not delete TODO markers — they link to later setup steps.
+Re-copy the stub files from the Topic 02 delivery. Do not delete TODO markers; they point to later setup steps.
 
 ### Best practices
 
-Update stub READMEs in the topic that fills the directory (03–12), not ad-hoc.
+Update stub READMEs in the topic that fills each directory (Topics 03–12), not in one-off commits.
 
 ### Security notes
 
-docs/security.md points at architecture; keep threat claims consistent with ADR-0001/0005.
+`docs/security.md` points at architecture; keep threat claims consistent with ADR-0001 and ADR-0005.
 
 ---
 
@@ -438,15 +438,15 @@ Checklist:
 
 ### Recovery
 
-Unstage secrets; rotate; re-validate.
+Unstage credential files, rotate any exposed secret, and re-run Step 2.7 validation.
 
 ### Best practices
 
-Commit Topic 02 as one reviewable MR before Topic 03 cloud changes.
+Land Topic 02 as one reviewable merge request before Topic 03 introduces cloud changes.
 
 ### Security notes
 
-Confirm `backend.hcl` and `*.tfvars` (non-example) are ignored before any state work.
+Confirm that `backend.hcl` and non-example `*.tfvars` files are ignored before any remote state work.
 
 ---
 

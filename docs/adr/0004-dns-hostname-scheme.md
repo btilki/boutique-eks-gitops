@@ -6,7 +6,7 @@
 
 ## Context
 
-Platform and app endpoints need stable DNS names for ACM, external-dns, and day-to-day ops.
+Platform and application endpoints need stable DNS names so ACM validation, external-dns, and day-to-day operations all target the same hostnames.
 
 ## Decision
 
@@ -20,10 +20,10 @@ stage-boutique.biroltilki.art
 boutique.biroltilki.art
 ```
 
-`boutique.biroltilki.art` is the prod storefront. Platform hosts use `*.boutique.biroltilki.art`. Env storefronts use `{env}-boutique`, except prod (no prefix).
+`boutique.biroltilki.art` is the prod storefront. Platform services use `*.boutique.biroltilki.art`. Environment storefronts use `{env}-boutique`, except prod, which has no prefix.
 
 ## Consequences
 
-- Positive: One clear naming model; ACM SANs can cover the set; external-dns ownership is clear.
-- Negative: Renames need ACM + Ingress + docs changes — treat names as locked for this reference.
+- Positive: One naming model; ACM SANs can cover the set; external-dns ownership stays unambiguous.
+- Negative: Renames require coordinated ACM, Ingress, and doc updates — treat these names as locked for this reference.
 - Follow-up: Topic 05 creates records via external-dns.

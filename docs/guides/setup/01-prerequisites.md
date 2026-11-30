@@ -6,28 +6,28 @@ Prerequisites: None
 Creates: Verified local toolchain; GitLab project (created if missing); local Git repo linked to that remote; confirmed AWS / Route53 / SMTP access (no new AWS billables from this topic). Repo file: [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)  
 Related ADRs: None yet (authored in Topic 02)
 
-> There is no live cluster right now; the reference was torn down and AWS resources were removed after Milestone 4. This topic checks your machine and accounts only. It does not create EKS or other billable AWS resources. Setup index: [setup README](README.md).
+> There is no live cluster at present. The reference stack was torn down and AWS resources were removed after Milestone 4. This topic validates your workstation and cloud accounts only; it does not create EKS or other billable AWS resources. Setup index: [setup README](README.md).
 
 ---
 
 ## Topic goal
 
-Confirm your workstation and accounts before repo work or any Terraform apply. When Topic 01 is done, you can install pinned CLIs, sign in to AWS, verify DNS for zone `biroltilki.art`, link a local Git repo to GitLab, and note an SMTP inbox for later Alertmanager tests.
+Validate your workstation and cloud accounts before you touch the repository or run any `terraform apply`. By the end of Topic 01 you will have installed the pinned CLIs, signed in to AWS, confirmed DNS for zone `biroltilki.art`, linked a local Git repository to GitLab, and recorded an SMTP inbox for later Alertmanager tests.
 
 ## Why this topic is required
 
-OIDC, DNS, and mail problems often show up late (Topics 04, 05, 08, 10) and cost cluster time. Checking access and versions now keeps later topics predictable and aligned with [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml).
+OIDC, DNS, and mail failures tend to surface late—in Topics 04, 05, 08, and 10—and burn cluster time while you debug access. Verifying tools, permissions, and endpoints now keeps later topics predictable and aligned with [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml).
 
 ## Before you begin
 
-- Use macOS or Linux (or Windows WSL2). Commands below assume bash/zsh.
-- You need permission to install CLI tools on your machine (Homebrew, package manager, or corporate-approved binaries).
-- Have credentials ready for: AWS (admin or equivalent for later VPC/EKS/IAM), GitLab (ability to create a project in your group/namespace, or Maintainer/Owner on an existing one), and access to the Route53 zone `biroltilki.art`.
-- Do not run `terraform apply`, create EKS, or spend on NAT/ALB in this topic.
-- Keep secrets out of the repo: no AWS keys, GitLab tokens, or SMTP passwords committed.
-- If you only have a local working tree (authoring files, no `.git/` and no GitLab project yet), that is expected: Steps 1.8 and 1.10 create them.
+- Use macOS or Linux (or Windows WSL2). The commands below assume bash or zsh.
+- You need permission to install CLI tools locally (Homebrew, your distribution package manager, or corporate-approved binaries).
+- Have credentials ready for AWS (admin or equivalent for later VPC, EKS, and IAM work), GitLab (permission to create a project in your group or namespace, or Maintainer/Owner on an existing project), and read access to the Route53 zone `biroltilki.art`.
+- Do not run `terraform apply`, create EKS, or incur NAT or ALB charges in this topic.
+- Keep secrets out of the repository: do not commit AWS keys, GitLab tokens, or SMTP passwords.
+- A local working tree without `.git/` and without a GitLab project is normal; Steps 1.8 and 1.10 create the remote and wire Git.
 
-Idempotent: you can re-run verification commands safely. Skip create and init substeps when the project or `.git/` already exists.
+This topic is idempotent: you can re-run verification commands safely. Skip create and init substeps when the GitLab project or local `.git/` directory already exists.
 
 ---
 
@@ -35,11 +35,11 @@ Idempotent: you can re-run verification commands safely. Skip create and init su
 
 ### Goal
 
-Confirm a supported shell and that you are working inside the `boutique-eks-gitops` repository.
+Confirm that you are using a supported shell and that your current directory is the `boutique-eks-gitops` repository root.
 
 ### Why this step is required
 
-Later steps assume Unix paths and that paths like `docs/guides/setup/…` work from the repo root.
+Later steps assume Unix-style paths and that relative paths such as `docs/guides/setup/…` resolve from the repository root.
 
 ### Commands
 
@@ -95,7 +95,7 @@ test -f README.md && test -f docs/architecture.md && echo "repo spine: OK"
 
 ### Recovery
 
-Re-clone or `cd` to the correct root. No cloud rollback needed.
+Re-clone the project or `cd` to the directory that contains `docs/guides/setup/`. No cloud resources are involved, so no AWS rollback is required.
 
 ### Best practices
 
@@ -103,7 +103,7 @@ Always run Setup Guide commands from the repository root unless a step says othe
 
 ### Security notes
 
-Prefer SSH clone with a passphrase-protected key, or HTTPS with a short-lived token — never paste PATs into tracked files.
+Prefer an SSH clone with a passphrase-protected key, or HTTPS with a short-lived token. Never paste personal access tokens into tracked files.
 
 ---
 
@@ -162,7 +162,7 @@ Must report `aws-cli/2`.
 
 ### Recovery
 
-Reinstall v2; remove conflicting v1 packages per your OS.
+Reinstall AWS CLI v2 and remove conflicting v1 packages according to your OS documentation.
 
 ### Best practices
 
@@ -170,7 +170,7 @@ Use named profiles (`AWS_PROFILE`) rather than exporting long-lived keys in shel
 
 ### Security notes
 
-Do not commit `~/.aws/credentials`. Prefer SSO / IAM Identity Center if your org supports it.
+Do not commit `~/.aws/credentials` to Git. Prefer SSO or IAM Identity Center when your organization supports it.
 
 ---
 
@@ -229,7 +229,7 @@ Confirm the printed version is ≥ 1.9.0.
 
 ### Recovery
 
-Uninstall old binary; reinstall ≥ 1.9; re-open terminal.
+Remove the old Terraform binary, install version 1.9 or newer, and open a fresh shell so `PATH` picks up the change.
 
 ### Best practices
 
@@ -237,7 +237,7 @@ Pin the same minor in CI later; workstation can be 1.9.x while modules declare `
 
 ### Security notes
 
-Install Terraform only from HashiCorp-distributed channels (brew tap, official zip, tfenv checksums).
+Install Terraform only from HashiCorp-distributed channels (the official Homebrew tap, release zip, or tfenv with checksum verification).
 
 ---
 
@@ -401,7 +401,7 @@ Authenticate to the target AWS account and print caller identity.
 
 ### Why this step is required
 
-Topics 03–04 create state buckets, VPC, and EKS in this account. The wrong account wastes money and creates security risk.
+Topics 03 and 04 create state buckets, VPC, and EKS in the account you authenticate to. Working in the wrong account wastes money and creates avoidable security exposure.
 
 ### Commands
 
@@ -475,15 +475,15 @@ Both must return non-empty values for the intended reference account.
 
 ### Recovery
 
-`aws sso login` or rotate keys; re-run validation. No infrastructure to destroy.
+Run `aws sso login` for your profile, or rotate access keys if you use static credentials, then re-run the validation commands. This step creates no infrastructure to destroy.
 
 ### Best practices
 
-Use a dedicated reference account if available; tag resources later with project name.
+Use a dedicated reference account if available; tag resources later with the project name.
 
 ### Security notes
 
-Least privilege long-term; reference often uses admin. Never commit access keys. Prefer SSO over long-lived IAM user keys.
+Least privilege is the long-term target; the reference often uses admin for bootstrap speed. Never commit access keys. Prefer SSO over long-lived IAM user keys.
 
 ---
 
@@ -495,7 +495,7 @@ Prove the hosted zone exists and your principal can list it (read access minimum
 
 ### Why this step is required
 
-Topic 05 (external-dns, ACM validation) and Boutique hostnames need this zone. Finding missing DNS during ingress work wastes ALB time.
+Topic 05 depends on this zone for external-dns and ACM validation, and Boutique hostnames resolve under it. Discovering a missing or inaccessible zone during ingress work wastes ALB provisioning time.
 
 ### Commands
 
@@ -543,15 +543,15 @@ Must print a hosted zone id.
 
 ### Recovery
 
-Fix IAM or account selection; do not create a second conflicting public zone without DNS delegation planning.
+Correct IAM permissions or switch to the account that owns the zone. Do not create a second conflicting public zone without a deliberate DNS delegation plan.
 
 ### Best practices
 
-One public zone for the reference; record zone ID for Terraform `dns` module inputs (Topic 04).
+Use one public zone for the reference and record the zone ID for Terraform `dns` module inputs in Topic 04.
 
 ### Security notes
 
-Zone ID is not secret but treat account inventory as sensitive; do not commit account-specific IDs if your org forbids it — use tfvars locally.
+A zone ID is not highly sensitive, but account inventory can be. Do not commit account-specific IDs if your organization forbids it; keep them in local tfvars instead.
 
 ---
 
@@ -634,15 +634,15 @@ Manual checklist:
 
 ### Recovery
 
-Delete an accidental empty test project only if you own it and nothing depends on it; recreate with Initialize README off.
+If you created a stray test project, delete it only when you own it and nothing else depends on it, then recreate the project with **Initialize with README** unchecked.
 
 ### Best practices
 
-One control-plane project per reference; do not mix with unrelated application source repos.
+Use one control-plane GitLab project per reference. Do not mix this repository with unrelated application source repos.
 
 ### Security notes
 
-Prefer private visibility. Do not paste PATs or deploy tokens into the repo or chat logs.
+Prefer private visibility. Do not paste personal access tokens or deploy tokens into the repository or chat logs.
 
 ---
 
@@ -654,7 +654,7 @@ Confirm you can administer the GitLab project that will host this repo and run C
 
 ### Why this step is required
 
-Topic 10 configures OIDC and pipelines. Topic 06 registers the repo with Argo CD. Without enough permissions, digest MRs and GitOps pulls fail.
+Topic 10 configures OIDC and pipelines, and Topic 06 registers this repository with Argo CD. Without Maintainer-level access, digest merge requests and GitOps pulls fail during setup.
 
 ### Commands
 
@@ -705,15 +705,15 @@ Manual checklist (report in confirmation):
 
 ### Recovery
 
-Group owner adjusts membership; re-check Settings visibility.
+Ask the group owner to adjust your project role, then confirm that **Settings** pages are visible again.
 
 ### Best practices
 
-Use project-level CI OIDC later (Topic 10); avoid long-lived AWS keys in GitLab variables.
+Use project-level CI OIDC in Topic 10 rather than storing long-lived AWS keys in GitLab variables.
 
 ### Security notes
 
-Do not paste project access tokens into the repo. Rotate tokens if exposed in chat logs.
+Do not paste project access tokens into the repository. Rotate any token that appears in chat logs or screenshots.
 
 ---
 
@@ -725,7 +725,7 @@ Turn the local working tree into a Git repository, set `origin` to the GitLab pr
 
 ### Why this step is required
 
-Topic 02 commands assume a real Git root (`git rev-parse --show-toplevel`). Argo CD and GitLab CI pull from this remote later. A folder without `.git/` is not enough.
+Topic 02 commands assume a real Git root (`git rev-parse --show-toplevel`). Argo CD and GitLab CI will pull from this remote later. A folder on disk without `.git/` does not satisfy that contract.
 
 ### Commands
 
@@ -814,15 +814,15 @@ Expect: toplevel path printed; `origin` URL matches Step 1.8; remote `main` list
 
 ### Recovery
 
-Fix auth or remote URL; unstage secrets; re-validate with the commands above. No AWS rollback.
+Fix Git authentication or the `origin` URL, unstage any secrets, and re-run the validation commands in this step. No AWS rollback applies.
 
 ### Best practices
 
-Commit only the control-plane tree. Keep `backend.hcl` and real `*.tfvars` out of Git (see `.gitignore` from Topic 02 delivery).
+Commit only the control-plane tree. Keep `backend.hcl` and live `*.tfvars` out of Git (see `.gitignore` from Topic 02 delivery).
 
 ### Security notes
 
-Never commit AWS keys, GitLab PATs, or SMTP passwords. If a secret was committed, rotate it and purge from history before Topics 03+.
+Never commit AWS keys, GitLab personal access tokens, or SMTP passwords. If a secret was committed, rotate it and purge it from history before you start Topic 03 or later topics.
 
 ---
 
@@ -834,7 +834,7 @@ Confirm an email inbox you control can receive SMTP-authenticated mail for Alert
 
 ### Why this step is required
 
-Observability acceptance needs a working email alert path (no PagerDuty). Blocked SMTP at Topic 08 delays Milestone 2.
+Observability acceptance in Topic 08 requires a working email alert path (this reference does not use PagerDuty). If SMTP is blocked or unknown, Milestone 2 slips while you fix mail delivery.
 
 ### Commands
 
@@ -892,15 +892,15 @@ Checklist:
 
 ### Recovery
 
-Switch to a supported SMTP provider before Topic 08; do not block Topics 02–07 on mail.
+Choose a supported SMTP provider and confirm connectivity before Topic 08. You may proceed through Topics 02–07 without mail working, but resolve SMTP before observability work.
 
 ### Best practices
 
-Use a dedicated `alerts@…` mailbox; rate-limit later.
+Use a dedicated `alerts@…` mailbox and plan rate limits before production-style traffic.
 
 ### Security notes
 
-SMTP passwords are secrets. Topic 07–08 load them via External Secrets — **never commit** to `gitops/` values.
+SMTP passwords are secrets. Topics 07 and 08 load them via External Secrets — never commit them to `gitops/` values.
 
 ---
 
@@ -976,15 +976,15 @@ Any failed checkbox — return to the matching step (1.2–1.11); do not start T
 
 ### Recovery
 
-Fix the failing prerequisite; re-run Step 1.12 only.
+Return to the step that failed, fix the underlying issue, and re-run Step 1.12 only when the checklist is green.
 
 ### Best practices
 
-Save validation output in your notes (redact the account ARN if policy requires) before Topic 02.
+Save validation output in your session notes (redact the account ARN if policy requires) before you open Topic 02.
 
 ### Security notes
 
-Redact secrets and full access keys in chat. Account ID redaction is optional but recommended in public channels.
+Redact secrets and full access keys when you share logs or screenshots. Redacting the account ID is optional but recommended in public channels.
 
 ---
 

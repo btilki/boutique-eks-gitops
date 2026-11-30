@@ -1,6 +1,6 @@
 # Deployment
 
-How images reach **prod** in this repo: CI updates Git; Argo CD syncs the cluster. **CI never deploys** ([ADR-0001](../adr/0001-digest-only-gitops.md)).
+This guide explains how images reach **prod** in this repository: CI updates Git, and Argo CD syncs the cluster. **CI never deploys** ([ADR-0001](../adr/0001-digest-only-gitops.md)).
 
 More detail: [architecture](../architecture.md) · [operations](../operations.md). Full rebuild: [setup topics 01–14](setup/README.md). Phase map: [implementation plan](implementation-plan.md).
 
@@ -17,9 +17,9 @@ The Makefile does **not** deploy workloads. Use [`make lint` / `make docs-check`
 ## Promotion model
 
 1. Merge the CI digest MR (or set digests by hand in Git after bootstrap).
-2. Check that `dev` apps are **Synced** / Healthy ([argo-sync runbook](../runbooks/argo-sync.md)).
-3. Promote **digest** values (and only needed extras) with an MR: `gitops/envs/stage/values/`, then `gitops/envs/prod/values/` — same `image.repository` + `image.digest` shape the charts expect.
-4. **`prod`:** merge with `CODEOWNERS` on `/gitops/envs/prod/**`; in Argo CD, **Sync** prod apps by hand (no auto-sync for prod in the ApplicationSet).
+2. Confirm that `dev` apps are **Synced** / Healthy ([argo-sync runbook](../runbooks/argo-sync.md)).
+3. Promote **digest** values (and only the needed extras) with an MR to `gitops/envs/stage/values/`, then `gitops/envs/prod/values/`—using the same `image.repository` + `image.digest` shape the charts expect.
+4. For **`prod`:** merge with `CODEOWNERS` on `/gitops/envs/prod/**`, then **Sync** prod apps by hand in Argo CD (no auto-sync for prod in the ApplicationSet).
 
 Frontend on **stage/prod** may use Rollouts when `canary.enabled` is set in env values ([ADR-0009](../adr/0009-canary-analysis-templates.md)).
 

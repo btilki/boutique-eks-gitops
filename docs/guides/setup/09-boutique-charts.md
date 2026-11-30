@@ -10,11 +10,11 @@ Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0004](../../adr/0
 
 ## Topic goal
 
-Run the Online Boutique storefront on GitOps digests for this reference. Add Helm charts, env overlays, and a one-time ECR image bootstrap so Argo can sync before the first CI digest pipeline (Topic 10).
+Run the Online Boutique storefront on digest-only GitOps for this reference. Add Helm charts, environment overlays, and a one-time ECR image bootstrap so Argo can sync workloads before GitLab CI starts opening digest MRs in Topic 10.
 
 ## Why this topic is required
 
-CI only updates digests. It does not create the first images. Charts must expose `image.repository` and `image.digest`. ECR must hold bootstrap digests that Kyverno allows until Topic 10 adds signing.
+CI updates digests in Git; it does not produce the first runnable images. Every chart must expose `image.repository` and `image.digest`, and ECR must already hold bootstrap digests that Kyverno accepts until Topic 10 adds Sigstore signing on new builds.
 
 ## Before you begin
 
@@ -23,9 +23,9 @@ CI only updates digests. It does not create the first images. Charts must expose
 - Docker (or `nerdctl` / `podman`) can build or pull images and push to ECR.
 - Topic 09 files are on `main`.
 
-**Cost:** ECR storage and an ALB for the `dev-boutique` Ingress.
+**Cost:** You pay for ECR image storage and for the ALB that fronts the `dev-boutique` Ingress.
 
-Idempotent: Re-push digests and re-sync Argo are safe. **Prod stays on manual sync.**
+Idempotent: Re-pushing digests and re-syncing Argo apps is safe. **Production stays on manual sync** throughout this topic.
 
 ---
 
@@ -37,7 +37,7 @@ Check that every chart pins images with `repository` and `digest`. Rendered Pod 
 
 ### Why this step is required
 
-Kyverno require-digest and the ECR allowlist from Topic 07 block non-compliant Pods.
+The Kyverno digest policy and ECR allowlist from Topic 07 reject Pods that still reference image tags or registries outside the project.
 
 ### Commands
 
@@ -97,7 +97,7 @@ v0.10.6 is not publicly pullable. Build Online Boutique from GitHub, mirror Redi
 
 ### Why this step is required
 
-The first Argo sync needs digests in ECR before GitLab CI exists. That is intentional for this reference.
+The first Argo sync must pull real digests from ECR before any GitLab pipeline exists. That one-time bootstrap is deliberate for this reference layout.
 
 ### Commands
 
@@ -209,7 +209,7 @@ Put account ID, real digests, and the ACM ARN on the frontend Ingress into `gito
 
 ### Why this step is required
 
-Argo Helm apps read digests only from env overlays, not from chart defaults alone.
+Argo Helm applications take image digests from per-environment value files under `gitops/envs/`, not from chart defaults alone.
 
 ### Commands
 
@@ -281,7 +281,7 @@ Confirm stage and prod value files exist with the same digest pins and correct h
 
 ### Why this step is required
 
-Promotion MRs only change digests. The overlay structure must already be in place.
+Promotion merge requests only copy digest fields between environments. Stage and prod overlays, hostnames, and sync policy must already exist before Topic 11.
 
 ### Commands
 
@@ -333,7 +333,7 @@ Sync ApplicationSet apps for `dev` and confirm `https://dev-boutique.biroltilki.
 
 ### Why this step is required
 
-A reachable storefront proves charts, Ingress, and digests work together.
+A storefront that loads over HTTPS proves that charts, Ingress, ACM, and digest pins work together—not only that individual pods are Running.
 
 ### Commands
 
@@ -409,7 +409,7 @@ Confirm the Boutique GitOps path is ready for digest-only CI.
 
 ### Why this step is required
 
-Topic 10 assumes charts, ECR images, and env overlays already exist.
+Topic 10 assumes Helm charts, ECR images, and environment overlays are already healthy on the cluster so CI can focus on build, scan, sign, and digest MRs.
 
 ### Commands
 
@@ -451,7 +451,7 @@ Note the digest list in your session notes for the first CI comparison.
 
 ### Security notes
 
-Bootstrap images stay unsigned until Topic 10. That is a one-time exception for this reference.
+Bootstrap images remain unsigned until Topic 10 enables cosign in CI. Treat that as a one-time exception for the initial cluster bring-up.
 
 ---
 
@@ -459,7 +459,7 @@ Bootstrap images stay unsigned until Topic 10. That is a one-time exception for 
 
 Topic 09 is done when the Step 9.6 checklist passes.
 
-**Cost check:** Dev ALB and ECR storage are running. Tear down in Topic 14.
+**Cost check:** The dev ALB and ECR storage accrue charges while the cluster runs. Topic 14 stops those billables when you tear down.
 
 ---
 

@@ -2,13 +2,13 @@
 
 ## Context and goals
 
-This repo shows **digest-only GitOps** for [Online Boutique](https://github.com/GoogleCloudPlatform/microservices-demo) on Amazon EKS.
+This repository demonstrates **digest-only GitOps** for [Online Boutique](https://github.com/GoogleCloudPlatform/microservices-demo) on Amazon EKS.
 
-**Digest** means the image is pinned by a content hash (`sha256:…`), not by a moving tag like `:latest`.
+A **digest** pins an image by content hash (`sha256:…`) instead of a moving tag such as `:latest`, so the exact artifact under review is the one that can run.
 
-Main rule ([ADR-0001](adr/0001-digest-only-gitops.md)): **Git is the only place that decides what runs.** CI must not apply manifests or sync prod by itself.
+The main rule ([ADR-0001](adr/0001-digest-only-gitops.md)) is that **Git is the only place that decides what runs.** CI must not apply manifests or sync production on its own.
 
-This is a **closed reference architecture** using production-oriented GitOps and security patterns. Terraform builds the AWS base. `gitops/` holds what Argo CD should install. `charts/` hold the app Helm charts. `.gitlab-ci.yml` can lint, build or retag images, scan, sign, and open digest merge requests. After the demo, paid AWS resources were deleted. What you see here is the design in Git—not a live cluster.
+This is a **closed reference architecture** that uses production-oriented GitOps and security patterns. Terraform provisions the AWS foundation, `gitops/` holds what Argo CD should install, and `charts/` contain the application Helm charts. `.gitlab-ci.yml` can lint, build or retag images, scan, sign, and open digest merge requests. After the demonstration, paid AWS resources were deleted, so what remains here is the design in Git rather than a live cluster.
 
 ## System overview
 
@@ -87,7 +87,7 @@ graph TB
   TFSTATE -.-> VPC
 ```
 
-Users and GitLab CI are outside AWS. CI opens **dev** digest MRs into the Git repository; Argo CD pulls that same repo. Inside the VPC, an ALB sits in front of EKS. Platform tools (Argo, policy, ingress helpers, monitoring) and the Boutique apps share the cluster. ECR stores images by digest. Secrets Manager feeds External Secrets. Terraform state sits in S3 with a DynamoDB lock. One NAT gateway handles egress.
+Users and GitLab CI sit outside AWS. CI opens **dev** digest merge requests into the Git repository, and Argo CD pulls from that same repo. Inside the VPC, an ALB sits in front of EKS. Platform tools (Argo CD, policy, ingress helpers, and monitoring) share the cluster with the Boutique workloads. ECR stores images by digest, Secrets Manager feeds External Secrets, and Terraform state lives in S3 with a DynamoDB lock. A single NAT gateway handles egress as a deliberate cost trade-off.
 
 ## Components
 
@@ -129,15 +129,15 @@ Seven microservice charts plus **`redis`**. Templates use `image.repository` and
 
 ## Runtime and data flow
 
-**Build the cloud once (rebuild):** Run Terraform for network, cluster, registries, and DNS/TLS basics. Cluster admin stays with operators. The GitLab OIDC role is **ECR-only**, so CI cannot become a second deploy path ([ADR-0001](adr/0001-digest-only-gitops.md)).
+**Build the cloud once (rebuild):** Run Terraform for networking, the cluster, registries, and DNS/TLS basics. Cluster administration stays with operators. The GitLab OIDC role is **ECR-only**, so CI cannot become a second deploy path ([ADR-0001](adr/0001-digest-only-gitops.md)).
 
-**Publish images:** When reference CI is on (`ENABLE_REFERENCE_CI` / `ENABLE_REPO_GATES` in `.gitlab-ci.yml`), jobs lint, run policy tests, publish into ECR, scan with Trivy, sign with cosign ([ADR-0006](adr/0006-cosign-signing-mode.md)), attach SBOM data when configured ([ADR-0007](adr/0007-admission-verify-and-sbom.md)), and open a digest MR under `gitops/envs/dev/`. The reference pipeline defaults to retagging the `:bootstrap` image into ECR (`BOUTIQUE_BUILD_MODE=ecr-bootstrap`); `BOUTIQUE_BUILD_MODE=git` is an alternative path that rebuilds from GitHub.
+**Publish images:** When reference CI is enabled (`ENABLE_REFERENCE_CI` / `ENABLE_REPO_GATES` in `.gitlab-ci.yml`), jobs lint, run policy tests, publish into ECR, scan with Trivy, sign with cosign ([ADR-0006](adr/0006-cosign-signing-mode.md)), attach SBOM data when configured ([ADR-0007](adr/0007-admission-verify-and-sbom.md)), and open a digest MR under `gitops/envs/dev/`. By default the pipeline retags the `:bootstrap` image into ECR (`BOUTIQUE_BUILD_MODE=ecr-bootstrap`); `BOUTIQUE_BUILD_MODE=git` is an alternative that rebuilds from GitHub.
 
-**Apply from Git:** After merge, Argo CD syncs platform pieces first (waves 5–31), then namespaces and Boutique apps. Kyverno policies in `gitops/platform/kyverno/policies/` require digest-shaped images and allowed ECR registries. Signature and SBOM verify policies are Audit only; see [security](security.md#admission-and-runtime).
+**Apply from Git:** After merge, Argo CD syncs platform components first (waves 5–31), then namespaces and Boutique apps. Kyverno policies in `gitops/platform/kyverno/policies/` require digest-shaped images and allowed ECR registries. Signature and SBOM verify policies remain Audit only; see [security](security.md#admission-and-runtime).
 
-**Serve traffic:** Ingress in env values drives AWS Load Balancer Controller → ALB + ACM. external-dns updates Route53. NetworkPolicies in `gitops/platform/network-policies/` limit traffic between namespaces.
+**Serve traffic:** Ingress settings in env values drive AWS Load Balancer Controller to an ALB with ACM. external-dns updates Route53, and NetworkPolicies in `gitops/platform/network-policies/` limit traffic between namespaces.
 
-**Watch the system:** Prometheus, Loki, and Grafana live under `gitops/platform/monitoring/` ([ADR-0005](adr/0005-observability-on-cluster.md)). In this reference, Alertmanager sent email—not a paid paging product.
+**Watch the system:** Prometheus, Loki, and Grafana live under `gitops/platform/monitoring/` ([ADR-0005](adr/0005-observability-on-cluster.md)). In this reference, Alertmanager delivered email rather than a paid paging product.
 
 ### GitOps and CI sequence
 
@@ -164,9 +164,9 @@ sequenceDiagram
   K8s->>ECR: pull by digest
 ```
 
-CI publishes a digest to ECR (default: retag `:bootstrap`), scans, signs that digest, and opens an MR that only touches `gitops/envs/dev/values/*.yaml`. After merge, Argo syncs the cluster. Pods pull by digest.
+CI publishes a digest to ECR (default: retag `:bootstrap`), scans and signs that digest, then opens an MR that only touches `gitops/envs/dev/values/*.yaml`. After merge, Argo CD syncs the cluster and pods pull by digest.
 
-Day-2 ops: [operations](operations.md). IAM, signing, and admission: [security](security.md).
+Day-2 operations: [operations](operations.md). IAM, signing, and admission: [security](security.md).
 
 ## Environments and promotion
 
@@ -176,9 +176,9 @@ Day-2 ops: [operations](operations.md). IAM, signing, and admission: [security](
 | `stage` | Yes | Next promote; frontend canary |
 | `prod` | **No** (`autoSync: false`) | Sync by hand in Argo CD |
 
-Promotion is **digest-only**: MRs change pins in `gitops/envs/<env>/values/*.yaml`. CI does not talk to the cluster API. Order is `dev → stage → prod`. CI opens the **dev** digest MR only; people open stage/prod promote MRs by hand (same digest pins—see [guides/deployment.md](guides/deployment.md)). Prod paths are listed in `CODEOWNERS`; GitLab Code owner approval must be enabled for that to enforce.
+Promotion is **digest-only**: merge requests change pins in `gitops/envs/<env>/values/*.yaml`, and CI never calls the cluster API. The order is `dev → stage → prod`. CI opens the **dev** digest MR only; people open stage and prod promote MRs by hand with the same digest pins (see [guides/deployment.md](guides/deployment.md)). Prod paths appear in `CODEOWNERS`, but GitLab Code owner approval must be enabled for that file to enforce reviews.
 
-Manual prod sync is on purpose: prod apply shows up in Argo history, and “merge” is not the same as “live in prod.”
+Manual prod sync is intentional: the production apply appears in Argo history, and merging to Git is not the same as going live in prod.
 
 ### Deployment flowchart
 
@@ -205,7 +205,7 @@ flowchart TD
   N -->|no| P[Done]
 ```
 
-Default-branch CI opens a **dev** digest MR after Trivy and cosign. People promote digests to stage and prod with their own MRs. Prod needs a **manual** Argo sync; CODEOWNERS enforcement depends on GitLab project settings. A bad release rolls back with `git revert`, then Argo applies the old digest again.
+Default-branch CI opens a **dev** digest MR after Trivy and cosign succeed. People promote digests to stage and prod with their own merge requests. Production still needs a **manual** Argo CD sync, and CODEOWNERS enforcement depends on GitLab project settings. A bad release is rolled back with `git revert`, after which Argo CD applies the previous digest again.
 
 ## Key trade-offs
 
@@ -238,8 +238,8 @@ Decisions this page does not repeat:
 
 ## Out of scope
 
-This file does not replace module READMEs under `terraform/`, `gitops/`, or `charts/`. Those stay the detailed file maps.
+This file does not replace the module READMEs under `terraform/`, `gitops/`, or `charts/`. Those remain the detailed file maps.
 
-It also does not promise multi-region disaster recovery, 24×7 ops, or a live public service. The reference cluster was deleted after the milestones.
+It also does not promise multi-region disaster recovery, around-the-clock operations, or a live public service. The reference cluster was deleted after the milestones.
 
-Rebuild: [guides/getting-started.md](guides/getting-started.md) and [guides/setup/](guides/setup/README.md) (topics 01–14). Phase map (optional): [guides/implementation-plan.md](guides/implementation-plan.md). Promote: [guides/deployment.md](guides/deployment.md). Security claims and non-goals: [security.md](security.md).
+Rebuild: [guides/getting-started.md](guides/getting-started.md) and [guides/setup/](guides/setup/README.md) (topics 01–14). Optional phase map: [guides/implementation-plan.md](guides/implementation-plan.md). Promotion: [guides/deployment.md](guides/deployment.md). Security claims and non-goals: [security.md](security.md).

@@ -11,20 +11,20 @@ Pins: Kyverno chart 3.3.7 · ESO chart 0.14.4 ([`.gitlab-ci.yml` pins](../../../
 
 ## Topic goal
 
-Enforce digest-only and ECR-only admission for Boutique namespaces. Enable secrets sync from AWS via ESO. Apply the NetworkPolicy baseline in [`gitops/platform/network-policies/`](../../../gitops/platform/network-policies/README.md) — before observability secrets (SMTP) and app images land. Kyverno provides the admission policies.
+Enforce digest-only and ECR-only admission for Boutique namespaces, enable secret sync from AWS through ESO, and apply the NetworkPolicy baseline in [`gitops/platform/network-policies/`](../../../gitops/platform/network-policies/README.md) before observability SMTP credentials and application images land. Kyverno provides the admission policies.
 
 ## Why this topic is required
 
-Without Kyverno, `:latest` and non-ECR images can reach the cluster. Without ESO, Topic 08 cannot deliver SMTP credentials safely. Without this NetworkPolicy baseline, any pod in the cluster can reach Boutique pods. The baseline denies other namespaces, allows all ports inside a namespace, permits ingress from `10.0.0.0/16`, and allows egress TCP 80/443 except `169.254.169.254/32`.
+Without Kyverno, `:latest` tags and non-ECR images can reach the cluster. Without ESO, Topic 08 cannot deliver SMTP credentials safely. Without this NetworkPolicy baseline, any pod in the cluster can reach Boutique workloads. The baseline denies traffic from other namespaces, allows all ports inside a namespace, permits ingress from `10.0.0.0/16`, and allows egress on TCP 80 and 443 except to `169.254.169.254/32`.
 
 ## Before you begin
 
-- Argo `platform-apps` ApplicationSet healthy; `<GITLAB_REPO_URL>` already substituted in AppSets.
-- Terraform IRSA output `irsa_external_secrets_role_arn` available.
-- Ability to create a short-lived secret in AWS Secrets Manager for the ESO smoke test.
-- Topic 07 files present on `main` (push before sync).
+- The Argo `platform-apps` ApplicationSet is healthy and `<GITLAB_REPO_URL>` is already substituted in ApplicationSets.
+- Terraform output `irsa_external_secrets_role_arn` is available.
+- You can create a short-lived secret in AWS Secrets Manager for the ESO smoke test.
+- Topic 07 files are on `main` before you sync Argo CD applications.
 
-Idempotent: re-syncing Argo apps is safe. Negative kubectl tests should fail admission.
+Re-syncing Argo CD applications is idempotent. Negative kubectl tests should fail admission when policies are in Enforce mode.
 
 ---
 
@@ -80,15 +80,15 @@ kubectl get validatingwebhookconfigurations | grep kyverno
 
 ### Recovery
 
-Fix Git URL/values; hard-refresh app; re-sync.
+Fix the Git URL or Helm values, hard-refresh the application, and sync again.
 
 ### Best practices
 
-Wait until webhooks Ready before applying policies (Step 7.2).
+Wait until admission webhooks report Ready before you sync ClusterPolicies in Step 7.2.
 
 ### Security notes
 
-Admission controllers are privileged — limit who can edit Kyverno Helm values.
+Admission controllers are highly privileged; limit who can edit Kyverno Helm values or policies.
 
 ---
 
@@ -202,7 +202,7 @@ grep -iE 'deny|blocked|violat|latest|digest|ecr' /tmp/kyverno-deny.out
 
 ### Recovery
 
-If pod exists, delete it; fix policies; re-test.
+If the test pod was created, delete it, fix policies, and run the negative test again.
 
 ```bash
 kubectl -n dev delete pod kyverno-deny-latest-test --ignore-not-found
@@ -214,7 +214,7 @@ Keep `tests/policy/deny-latest-pod.yaml` for regression in Topic 13.
 
 ### Security notes
 
-Never “fix” a failing test by weakening policies permanently.
+Never “fix” a failing admission test by weakening policies on a permanent basis.
 
 ---
 
@@ -277,15 +277,15 @@ kubectl get clustersecretstore aws-cluster-secret-store -o jsonpath='{.status.co
 
 ### Recovery
 
-Fix annotation; restart ESO pods; re-check store status.
+Correct the IRSA annotation on the service account, restart ESO pods if needed, and re-check ClusterSecretStore status.
 
 ### Best practices
 
-Scope IAM to secret name prefixes in a follow-up (`TODO(setup:7.4)` in Terraform).
+Scope IAM to secret name prefixes in a follow-up change (`TODO(setup:7.4)` in Terraform).
 
 ### Security notes
 
-Never put SMTP passwords in Git values — only ExternalSecret references.
+Never put SMTP passwords in Git values; reference them only through ExternalSecret resources.
 
 ---
 
@@ -469,15 +469,15 @@ Any failure — fix before kube-prometheus-stack (Topic 08).
 
 ### Recovery
 
-Re-run failing step; do not install monitoring with broken ESO.
+Re-run the failing step from this topic. Do not install the monitoring stack while ESO or Kyverno is unhealthy.
 
 ### Best practices
 
-Attach deny-test output to session notes for Topic 13 checklist.
+Attach deny-test output to session notes for the Topic 13 checklist.
 
 ### Security notes
 
-Confirm GitLab CI role still cannot deploy to the cluster.
+Confirm the GitLab CI role still cannot deploy workloads to the cluster.
 
 ---
 

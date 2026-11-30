@@ -10,13 +10,13 @@ Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0006](../../adr/0
 
 ## Topic goal
 
-Configure GitLab CI to build and push images to ECR over OIDC, stop the pipeline on Trivy CRITICAL results, sign images with cosign keyless (Sigstore), and open a digest-only MR for `gitops/envs/dev`. CI does not deploy to the cluster.
+Configure GitLab CI to build and push images to ECR through OIDC, fail the pipeline on Trivy CRITICAL findings, sign images with cosign keyless via Sigstore, and open a digest-only merge request for `gitops/envs/dev`. CI never deploys to the cluster.
 
-In phase 12 you add an `sbom` stage and security gates in the test stage (Topics [15](../../adr/0007-admission-verify-and-sbom.md)–[16](../../../.gitlab-ci.yml)). Stage order: `test → build → scan → sign → sbom → gitops`.
+In a later phase you add an `sbom` stage and security gates in the test stage (Topics [15](../../adr/0007-admission-verify-and-sbom.md)–[16](../../../.gitlab-ci.yml)). The intended stage order is `test → build → scan → sign → sbom → gitops`.
 
 ## Why this topic is required
 
-This topic implements FR-07 and ADR-0001: CI may update digests in Git but must not have cluster deploy credentials.
+This topic implements FR-07 and ADR-0001. CI may change image digests in Git, but it must not hold credentials that could deploy directly to Kubernetes or Argo CD.
 
 ## Before you begin
 
@@ -25,7 +25,7 @@ This topic implements FR-07 and ADR-0001: CI may update digests in Git but must 
 - GitLab Maintainer access; permission to manage CI/CD variables.
 - Topic 10 files on the default branch.
 
-**Idempotent:** Each pipeline run creates new `ci-<sha>` images and new MRs.
+**Idempotent:** Each pipeline run produces new `ci-<sha>` images and may open a new digest MR; re-running is expected, not harmful.
 
 ---
 
@@ -37,7 +37,7 @@ GitLab pipelines can assume the Terraform CI role via OIDC (matching audience an
 
 ### Why this step is required
 
-If the IAM trust policy is wrong, build jobs cannot push to ECR.
+When the IAM trust policy does not match GitLab’s issuer, audience, and subject, build jobs cannot assume the CI role or push to ECR.
 
 ### Commands
 
@@ -121,7 +121,7 @@ Confirm the CI role can reach ECR (pipeline job or local policy check).
 
 ### Why this step is required
 
-Fix IAM issues before you run the full service build matrix.
+Proving the OIDC hop early avoids debugging a full seven-service build matrix when the root cause is only IAM trust or ECR permissions.
 
 ### Commands
 
@@ -180,7 +180,7 @@ Confirm `.gitlab-ci.yml`, ``.gitlab-ci.yml` / docs/architecture.md`, and ADR-000
 
 ### Why this step is required
 
-Missing files or runners without DinD block build, scan, and sign jobs.
+Missing pipeline files or runners without Docker-in-Docker block build, scan, and sign jobs before the first green pipeline.
 
 ### Commands
 
@@ -243,7 +243,7 @@ Run the pipeline through the scan stage. CRITICAL findings must fail the scan jo
 
 ### Why this step is required
 
-You need a supply-chain check before signing and opening the GitOps MR.
+Signing and opening a GitOps MR should happen only after images pass a CRITICAL-severity supply-chain scan.
 
 ### Commands
 
@@ -303,7 +303,7 @@ Sign jobs finish using `SIGSTORE_ID_TOKEN` (no cosign key variables).
 
 ### Why this step is required
 
-ADR-0006 requires keyless signing for this supply-chain control.
+ADR-0006 requires keyless cosign signing so signatures bind to the GitLab OIDC identity instead of long-lived private keys in CI variables.
 
 ### Commands
 
@@ -359,7 +359,7 @@ The gitops job opens an MR that updates only `image.digest` in `gitops/envs/dev/
 
 ### Why this step is required
 
-This is the only CI path to the cluster: merge the MR, then Argo reconciles.
+The digest MR is the only CI path toward the cluster: you merge reviewed digest changes, and Argo CD reconciles dev applications from Git.
 
 ### Commands
 
@@ -418,7 +418,7 @@ Confirm `.gitlab-ci.yml` and job scripts do not deploy to Kubernetes or Argo.
 
 ### Why this step is required
 
-This enforces ADR-0001: CI must not deploy to the cluster.
+This step enforces ADR-0001 by confirming that no job script invokes cluster deploy tools, even as a temporary shortcut.
 
 ### Commands
 
@@ -469,7 +469,7 @@ Confirm the digest CI flow works end to end.
 
 ### Why this step is required
 
-Topic 11 expects digests in `dev` from merged MRs.
+Topic 11 promotion assumes `dev` already receives fresh digests from merged CI merge requests, not from manual kubectl changes.
 
 ### Commands
 
@@ -519,7 +519,7 @@ After any IAM change, confirm the CI role still has no EKS deploy permissions.
 
 Topic 10 is done when the Step 10.8 checklist is complete.
 
-**Cost check:** ECR storage grows with `ci-<sha>` tags — lifecycle policy retains last 20 (Topic 04).
+**Cost check:** ECR storage grows with each `ci-<sha>` tag. The lifecycle policy from Topic 04 retains the last 20 images per repository.
 
 ---
 

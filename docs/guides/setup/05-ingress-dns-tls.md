@@ -11,23 +11,23 @@ Milestone: M1 — Cluster reachable (HTTPS smoke)
 
 ## Topic goal
 
-Expose HTTPS on boutique DNS through ACM and an ALB. external-dns manages records. TLS ends at the load balancer. This proves the ingress path before Argo CD (Topic 06).
+Expose HTTPS on boutique DNS through ACM and an ALB, with external-dns managing Route53 records. TLS terminates at the load balancer. This topic proves the ingress path before you bootstrap Argo CD in Topic 06.
 
 ## Why this topic is required
 
-Without a working Ingress → ALB → ACM → Route53 path, you cannot validate Argo, Grafana, or Boutique hostnames. This topic delivers Milestone M1.
+Without a working Ingress → ALB → ACM → Route53 path, you cannot validate Argo CD, Grafana, or Boutique hostnames. This topic delivers Milestone M1.
 
 ## Before you begin
 
-- `kubectl get nodes` shows Ready.
-- `terraform -chdir=terraform/envs/prod output -raw acm_certificate_arn` and IRSA role outputs work.
-- Helm 3.16.x available (Topic 01).
-- Files for Topic 05 present in the repo.
-- You pay for the ALB while the smoke Ingress exists. **Delete smoke when you are done.** Controllers add little extra cost on existing nodes.
+- `kubectl get nodes` reports Ready.
+- `terraform -chdir=terraform/envs/prod output -raw acm_certificate_arn` and IRSA role outputs succeed.
+- Helm 3.16.x is available from Topic 01.
+- Topic 05 files are present in the repository.
+- You pay for the ALB while the smoke Ingress exists. Delete the smoke Ingress when validation finishes; the controllers add little incremental cost on existing nodes.
 
-Idempotent: `helm upgrade --install` and re-applying the smoke Ingress are safe to run again.
+`helm upgrade --install` and re-applying the smoke Ingress are idempotent.
 
-Note: install controllers with Helm now. Argo Applications under each platform path are adopted in Topic 06 (`TODO(setup:6.5)`).
+Install controllers with Helm in this topic. Argo CD Applications under each platform path are adopted in Topic 06 (`TODO(setup:6.5)`).
 
 ---
 
@@ -100,15 +100,15 @@ No remaining `<IRSA_ROLE_ARN>`, `<CLUSTER_NAME>`, `<VPC_ID>`, `<ZONE_ID>`, or `<
 
 ### Recovery
 
-Restore values from Git and re-run substitutions.
+Restore the values files from Git and re-run the substitution commands with fresh Terraform outputs.
 
 ### Best practices
 
-Export outputs once into your shell session for Steps 5.2–5.6.
+Export Terraform outputs once into your shell session for Steps 5.2 through 5.6.
 
 ### Security notes
 
-IRSA roles are scoped; do not annotate app pods with the LB controller role.
+IRSA roles are scoped to their controllers; do not annotate application pods with the load balancer controller role.
 
 ---
 
@@ -495,7 +495,7 @@ echo "M1 smoke HTTPS: OK"
 
 ### Recovery
 
-Fix targets/DNS/cert; re-curl. Do not proceed to Topic 06 until M1 passes.
+Fix unhealthy targets, DNS, or certificate attachment, then re-run curl. Do not open Topic 06 until M1 passes.
 
 ### Best practices
 
@@ -503,7 +503,7 @@ Capture `curl -I` output in session notes as M1 evidence.
 
 ### Security notes
 
-After proof, delete smoke to reduce attack surface and cost:
+After you prove HTTPS, delete the smoke Ingress to reduce attack surface and cost:
 
 ```bash
 kubectl delete -f /tmp/smoke-ingress.yaml --ignore-not-found

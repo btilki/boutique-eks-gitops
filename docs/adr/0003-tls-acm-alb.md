@@ -6,7 +6,7 @@
 
 ## Context
 
-Boutique and platform UIs need public HTTPS. Using cert-manager DNS-01 as the main issuer adds extra moving parts (DNS challenges, issuer CRDs). ACM already works cleanly with ALB on AWS.
+Boutique and platform UIs must be reachable over public HTTPS. Making cert-manager with DNS-01 the primary issuer adds DNS challenges, issuer CRDs, and more failure modes. On AWS, ACM integrates cleanly with ALB, so we can terminate TLS without that extra stack on the critical path.
 
 ## Decision
 
@@ -15,6 +15,6 @@ Boutique and platform UIs need public HTTPS. Using cert-manager DNS-01 as the ma
 
 ## Consequences
 
-- Positive: Fewer DNS-01 failure modes; AWS renews ACM certs.
-- Negative: Depends on ACM issuance and ALB target health; TLS story is AWS-centric, not multi-cloud.
+- Positive: Fewer DNS-01 failure modes; AWS handles ACM certificate renewal.
+- Negative: Issuance and listener health depend on ACM and ALB targets; the TLS story is AWS-centric rather than portable across clouds.
 - Follow-up: Topic 05 / [ADR-0004](0004-dns-hostname-scheme.md); summary in [`docs/architecture.md`](../architecture.md).

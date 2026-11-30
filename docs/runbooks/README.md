@@ -1,13 +1,13 @@
 # Runbooks — boutique-eks-gitops
 
-Short fix guides for a **live** reference cluster. Day-2 context: [operations.md](../operations.md).
+These guides help you fix common problems on a **live** reference cluster. For day-2 context, see [operations.md](../operations.md).
 
 | Runbook | When to use |
 |---------|-------------|
-| [argo-sync.md](argo-sync.md) | App OutOfSync, stuck sync, or prod not updating |
-| [ingress.md](ingress.md) | HTTPS, ALB, or DNS problems |
-| [kyverno.md](kyverno.md) | Pods blocked by admission policy |
-| [canary.md](canary.md) | Canary stuck, abort, or bad traffic weight |
-| [teardown.md](teardown.md) | Tear down the reference to stop cost |
+| [argo-sync.md](argo-sync.md) | An app is OutOfSync, sync is stuck, or prod is not updating |
+| [ingress.md](ingress.md) | HTTPS, ALB, or DNS is failing |
+| [kyverno.md](kyverno.md) | Admission policy is blocking pods |
+| [canary.md](canary.md) | The canary is stuck, you need to abort, or traffic weights are wrong |
+| [teardown.md](teardown.md) | You are tearing down the reference environment to stop cost |
 
-Alerts (email / Alertmanager): [`gitops/platform/monitoring/README.md`](../../gitops/platform/monitoring/README.md) and [operations — Observability](../operations.md#observability).
+Email and Alertmanager routing: [`gitops/platform/monitoring/README.md`](../../gitops/platform/monitoring/README.md) and [operations — Observability](../operations.md#observability).

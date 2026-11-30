@@ -7,11 +7,11 @@ Notes: [Topic 13](../guides/setup/13-production-readiness.md) / [Topic 14](../gu
 Cost trade-offs: [`../architecture.md#key-trade-offs`](../architecture.md#key-trade-offs)  
 Setup index: [`../guides/setup/README.md`](../guides/setup/README.md)
 
-> When to use: you have a live reference cluster and must stop cost (after tests or an early abort). The closed reference already finished Milestone 4—there is nothing to tear down today unless you rebuilt. Numbered steps: [Topic 14](../guides/setup/14-teardown.md).
+> **When to use:** You have a live reference cluster and must stop cost (after tests or an early abort). The closed reference already completed Milestone 4, so there is nothing to tear down today unless you rebuilt. Numbered steps live in [Topic 14](../guides/setup/14-teardown.md).
 
 ## Purpose
 
-Stop all paid reference resources: remove ALBs via GitOps prune, destroy EKS / VPC / NAT with Terraform, then optionally remove remote state. **Never destroy the state backend while foundation resources still exist.**
+Remove all paid reference resources: prune ALBs through GitOps, destroy EKS, VPC, and NAT with Terraform, then optionally remove remote state. **Never destroy the state backend while foundation resources still exist.**
 
 ## Order (do not reorder)
 
@@ -29,10 +29,10 @@ Stop all paid reference resources: remove ALBs via GitOps prune, destroy EKS / V
 
 | Do | Do not |
 |----|--------|
-| Prune Ingress/apps before `terraform destroy` | Destroy the VPC while ALBs are still attached |
+| Prune Ingress and apps before `terraform destroy` | Destroy the VPC while ALBs are still attached |
 | Destroy foundation before the state backend | Empty or delete the state bucket first |
-| Record leftovers you keep on purpose | Ad-hoc deletes outside this runbook |
-| Use `eu-central-1` consistently | Assume “cluster gone” without `aws eks list-clusters` |
+| Record leftovers you keep on purpose | Delete resources ad hoc outside this runbook |
+| Use `eu-central-1` consistently | Assume the cluster is gone without `aws eks list-clusters` |
 
 ## 0 — Stop CI churn
 
@@ -43,7 +43,7 @@ Stop all paid reference resources: remove ALBs via GitOps prune, destroy EKS / V
 
 ## 1 — Prune GitOps (ALBs first)
 
-Prefer Argo UI or CLI. Remove workloads first so Ingress/ALBs delete while the API server still exists.
+Use the Argo UI or CLI. Remove workloads first so Ingress and ALBs can delete while the API server is still up.
 
 ```bash
 export AWS_REGION=eu-central-1
@@ -67,7 +67,7 @@ kubectl -n argocd delete applicationset workload-namespaces --wait=false || true
 kubectl get ingress -A
 ```
 
-Then remove root / Argo itself last among GitOps:
+Remove root and Argo itself last among GitOps:
 
 ```bash
 kubectl -n argocd delete application root --wait=false 2>/dev/null || true
@@ -90,7 +90,7 @@ aws ec2 describe-nat-gateways --region "$AWS_REGION" \
   --query 'NatGateways[?State!=`deleted`].[NatGatewayId,State]' --output table 2>/dev/null || true
 ```
 
-If ALBs remain after Ingress delete: remove leftover Target Groups or manually delete ELBv2 created by the controller, then continue.
+If ALBs remain after Ingress delete, remove leftover Target Groups or manually delete ELBv2 resources the controller created, then continue.
 
 ## 3 — Terraform destroy foundation
 
@@ -105,7 +105,7 @@ terraform apply destroy.tfplan
 
 ## 4 — Remote state (last)
 
-Only after step 3 succeeds and the orphan audit looks clean enough:
+Run this only after step 3 succeeds and the orphan audit looks clean enough:
 
 ```bash
 # Values from your private backend.hcl (never committed)
@@ -140,9 +140,9 @@ aws ecr describe-repositories --region "$AWS_REGION" \
 
 ## 6 — Sign-off
 
-Record destroy evidence in Topic 14 notes. Mark the rebuild closed when billables are gone.
+Record destroy evidence in Topic 14 notes. Mark the rebuild closed once billable resources are gone.
 
 ## Related
 
 - Setup guide: [`../guides/setup/14-teardown.md`](../guides/setup/14-teardown.md)
-- Early abort: use the same order from whichever topic created billables
+- Early abort: follow the same order from whichever topic created billable resources

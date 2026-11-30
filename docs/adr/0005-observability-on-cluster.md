@@ -6,7 +6,7 @@
 
 ## Context
 
-The reference needs metrics, logs, and alerts without extra AWS observability cost or a paging vendor. Distributed tracing is useful but out of scope for v1 (GitOps depth comes first).
+The reference must still deliver metrics, logs, and alerts without adding AWS observability spend or a dedicated paging vendor. Distributed tracing is valuable but out of scope for v1, where GitOps depth and digest-only deploys take priority.
 
 ## Decision
 
@@ -18,5 +18,5 @@ The reference needs metrics, logs, and alerts without extra AWS observability co
 ## Consequences
 
 - Positive: Lower cost; dashboards live in Git; email proves alerting for Milestone 2.
-- Negative: You run retention and capacity on `m6i.large` nodes yourself; no traces for deep latency debug.
+- Negative: Retention and capacity on `m6i.large` nodes are self-managed; there are no traces for deep latency analysis.
 - Follow-up: Topic 08 installs the stack; ops notes in [`docs/operations.md`](../operations.md#observability) · [`gitops/platform/monitoring/README.md`](../../gitops/platform/monitoring/README.md).

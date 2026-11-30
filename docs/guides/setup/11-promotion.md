@@ -10,11 +10,11 @@ Related: [CODEOWNERS](../../../CODEOWNERS) · ADR [0001](../../adr/0001-digest-o
 
 ## Topic goal
 
-Promote digests from `dev` to `stage` to `prod` with human review: CODEOWNERS on prod paths, **manual Argo sync for production**, and rollback written down via `git revert`.
+Promote image digests from `dev` to `stage` to `prod` under human review: CODEOWNERS on production paths, **manual Argo sync for production**, and rollback documented through `git revert`.
 
 ## Why this topic is required
 
-Without governed promotion, digests can skip stage or reach prod without `@btilki` review. That breaks the manual-sync safety model.
+Without governed promotion, digests can skip stage or land in prod without `@btilki` approval. That undermines the manual-sync safety model and the digest-only Git contract.
 
 ## Before you begin
 
@@ -23,7 +23,7 @@ Without governed promotion, digests can skip stage or reach prod without `@btilk
 - Argo UI/CLI access for manual prod sync.
 - Topic 11 docs on `main`.
 
-**Idempotent:** Re-reading docs is safe. Promote MRs are normal Git operations.
+**Idempotent:** Re-reading the promotion and rollback docs is safe. Each promote is a normal Git merge request and Argo sync sequence.
 
 ---
 
@@ -35,7 +35,7 @@ Read [deployment guide](../deployment.md) and use it as the digest-copy contract
 
 ### Why this step is required
 
-Everyone who promotes needs the same checklist before changing stage or prod.
+Anyone who promotes needs the same written checklist before copying digests into stage or production value files.
 
 ### Commands
 
@@ -88,7 +88,7 @@ Read [`docs/operations.md`](../../operations.md) and confirm `git revert` is the
 
 ### Why this step is required
 
-When something breaks, you need a repeatable undo that keeps Git as the source of truth.
+When a promote misbehaves, you need a repeatable undo that restores the last known-good Git state instead of patching images in the cluster.
 
 ### Commands
 
@@ -138,7 +138,7 @@ Make GitLab require `@btilki` approval for changes under `gitops/envs/prod/**`.
 
 ### Why this step is required
 
-Without branch protection and code owner approval, `CODEOWNERS` is advisory only.
+Without protected-branch settings and required code owner approval, the `CODEOWNERS` file is advisory and production digests can merge without `@btilki` sign-off.
 
 ### Commands
 
@@ -209,7 +209,7 @@ Run a real `dev → stage` digest promote MR and confirm Argo and HTTPS.
 
 ### Why this step is required
 
-Proves promotion works before you touch prod.
+A successful stage promote proves the yq workflow, Argo reconciliation, and HTTPS storefront before you open a production merge request.
 
 ### Commands
 
@@ -273,7 +273,7 @@ Run `stage → prod` digest MR with `@btilki` approval, then manually sync prod 
 
 ### Why this step is required
 
-Production must not auto-reconcile. Manual sync is the final gate (FR-03/FR-08).
+Production must not auto-reconcile. Manual Argo sync is the final gate after CODEOWNERS approval, consistent with FR-03 and FR-08.
 
 ### Commands
 
@@ -345,7 +345,7 @@ Confirm promotion and rollback docs and one successful stage+prod path.
 
 ### Why this step is required
 
-Topic 12 assumes stage and prod digests promote under these rules.
+Topic 12 canary rollouts assume stage and production already receive digests through this promotion path and that prod sync stays manual.
 
 ### Commands
 
@@ -392,7 +392,7 @@ Confirm CI still cannot write `gitops/envs/prod/**`.
 
 Topic 11 is complete when Step 11.6 checklist passes.
 
-**Cost check:** Negligible (process/docs); ALBs already running.
+**Cost check:** This topic adds negligible infrastructure cost; ALBs from earlier topics continue to run until teardown.
 
 ---
 
@@ -411,4 +411,4 @@ Topic 11 is complete when Step 11.6 checklist passes.
 
 **[12 — Canary rollouts](12-canary-rollouts.md)** (next).
 
-Progressive delivery for frontend on **stage and prod** after digests promote cleanly.
+Progressive delivery for the frontend on **stage and prod** once digests promote cleanly through this topic.
