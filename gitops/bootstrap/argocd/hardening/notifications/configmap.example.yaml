@@ -1,4 +1,4 @@
-# EXAMPLE ConfigMap fragment for Argo CD Notifications (Topic 17)
+# EXAMPLE ConfigMap fragment for Argo CD Notifications (ADR-0008)
 # Apply only after notifications controller is enabled via Helm values example.
 # REPLACE webhook/email endpoints; store tokens in Secret argocd-notifications-secret.
 apiVersion: v1

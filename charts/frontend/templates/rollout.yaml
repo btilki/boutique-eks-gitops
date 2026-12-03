@@ -52,7 +52,7 @@ spec:
           servicePort: {{ .Values.service.port }}
           rootService: {{ include "frontend.fullname" . }}-root
       {{- if and .Values.canary.analysis .Values.canary.analysis.enabled }}
-      # Topic 18 / ADR-0009 — background analysis while canary progresses
+      # ADR-0009 — background analysis while canary progresses
       analysis:
         templates:
           - templateName: {{ .Values.canary.analysis.background.templateName | default "frontend-pod-ready" }}

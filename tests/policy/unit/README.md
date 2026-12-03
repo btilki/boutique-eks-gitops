@@ -1,4 +1,4 @@
-# Policy unit tests — Setup Topic 16
+# Policy unit tests — CI repo gates
 #
 # Offline Kyverno CLI tests (no cluster). Does not replace live kubectl admission checks in Topic 07.
 #

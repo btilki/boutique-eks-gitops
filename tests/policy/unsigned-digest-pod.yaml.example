@@ -1,5 +1,5 @@
 # EXAMPLE negative fixture — unsigned digest should fail when verify-image-signatures is Enforce
-# Setup Topic 15 Step 15.5
+# Setup ADR-0007 (unsigned-image check)
 #
 # Do not apply until:
 #   1. Cluster rebuilt (Topics 04–07)

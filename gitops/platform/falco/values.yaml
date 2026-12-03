@@ -1,4 +1,4 @@
-# Falco Helm values — Topic 19 / ADR-0010 scaffold
+# Falco Helm values — ADR-0010 scaffold
 # Pin: Falco chart **4.19.3** (falcosecurity) — confirm with helm show chart before enable
 # NOT synced by default — add ApplicationSet element from falco-applicationset-snippet.yaml.example
 

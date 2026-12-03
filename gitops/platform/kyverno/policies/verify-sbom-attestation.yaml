@@ -1,5 +1,5 @@
-# Verify CycloneDX SBOM attestations attached via cosign attest (Topic 15 CI)
-# Setup Topic 15 · ADR-0007
+# Verify CycloneDX SBOM attestations attached via cosign attest (CI (ADR-0007))
+# ADR-0007
 #
 # Default: Audit. Enable Enforce only after sbom CI jobs attach attestations to digests
 # that land in gitops/envs/** and after signature verify (verify-image-signatures) is healthy.

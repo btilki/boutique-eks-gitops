@@ -6,7 +6,7 @@ Related: [getting started](../getting-started.md) · [implementation plan](../im
 
 **Authority:** During bootstrap, this directory overrides shorter guide stubs for CLI commands and step order. Module READMEs under `terraform/` and `gitops/` remain the file-level map.
 
-Topics 15–19 (supply-chain enforce, extra CI gates, Argo hardening, analysis templates, WAF/Falco) were scaffolds only and are not restored in this sequence.
+Optional scaffolds (SBOM/verify, CI repo gates, AppProjects/SSO examples, analysis templates, WAF/Falco) live in Git and ADRs [0007](../../adr/0007-admission-verify-and-sbom.md)–[0010](../../adr/0010-edge-waf-and-falco.md); they are not separate setup topics in this 01–14 sequence.
 
 ## Topic sequence
 

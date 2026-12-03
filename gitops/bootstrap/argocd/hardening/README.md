@@ -1,4 +1,4 @@
-# Argo CD hardening scaffolds — Setup Topic 17 · ADR-0008
+# Argo CD hardening scaffolds — ADR-0008
 
 **Pin:** Argo CD **v2.14.x** · chart **7.8.14**
 

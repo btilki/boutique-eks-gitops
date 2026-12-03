@@ -1,4 +1,4 @@
-# Optional WAFv2 Web ACL for ALB (Topic 19 / ADR-0010)
+# Optional WAFv2 Web ACL for ALB (ADR-0010)
 # Default: disabled (count = 0) — enable after rebuild via enable_waf = true
 
 variable "enabled" {
@@ -21,7 +21,7 @@ resource "aws_wafv2_web_acl" "this" {
   count = var.enabled ? 1 : 0
 
   name        = var.name
-  description = "Regional WAF for Boutique ALBs (Topic 19)"
+  description = "Regional WAF for Boutique ALBs (ADR-0010)"
   scope       = "REGIONAL"
 
   default_action {

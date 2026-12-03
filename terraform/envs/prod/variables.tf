@@ -88,9 +88,9 @@ variable "tags" {
   default     = {}
 }
 
-# Topic 19 — WAFv2 (disabled by default; no cost until true)
+# ADR-0010 — WAFv2 (disabled by default; no cost until true)
 variable "enable_waf" {
   type        = bool
-  description = "Create REGIONAL WAFv2 Web ACL for ALB association (Topic 19)"
+  description = "Create REGIONAL WAFv2 Web ACL for ALB association (ADR-0010)"
   default     = false
 }

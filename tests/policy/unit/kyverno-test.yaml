@@ -1,4 +1,4 @@
-# Kyverno CLI unit tests — Setup Topic 16
+# Kyverno CLI unit tests — CI repo gates
 # Run: kyverno test tests/policy/unit
 # CI job: policy_test (see .gitlab-ci.yml)
 apiVersion: cli.kyverno.io/v1alpha1

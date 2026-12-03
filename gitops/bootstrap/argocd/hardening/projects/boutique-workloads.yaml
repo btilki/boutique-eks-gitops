@@ -1,5 +1,5 @@
 # Workload AppProject — Boutique apps in dev/stage/prod only
-# Setup Topic 17 · ADR-0008
+# ADR-0008
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -55,7 +55,7 @@ spec:
       kind: ExternalSecret
   orphanedResources:
     warn: true
-  # Optional project roles — wire to Dex groups after SSO (Topic 17 Step 17.4)
+  # Optional project roles — wire to Dex groups after SSO (ADR-0008 (SSO group mapping))
   roles:
     - name: sync-nonprod
       description: Sync/Get apps in this project (map Dex groups later)

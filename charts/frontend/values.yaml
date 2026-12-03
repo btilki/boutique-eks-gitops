@@ -48,7 +48,7 @@ ingress:
   annotations: {}
 
 # Progressive delivery (Topic 12). Off in chart defaults / dev; on for stage+prod overlays.
-# Topic 18: set canary.analysis.enabled + optional analysis.steps (see frontend-analysis.example.yaml).
+# ADR-0009: set canary.analysis.enabled + optional analysis.steps (see frontend-analysis.example.yaml).
 canary:
   enabled: false
   steps:

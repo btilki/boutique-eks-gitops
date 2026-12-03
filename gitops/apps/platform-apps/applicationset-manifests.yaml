@@ -1,5 +1,5 @@
 # Directory-synced platform manifests (policies, secret stores, NetworkPolicies, Argo projects)
-# Setup Topic 07 · Topic 17 (argocd-hardening wave 5)
+# Setup Topic 07 · ADR-0008 (argocd-hardening wave 5)
 # REPLACE https://gitlab.com/btilki/boutique-eks-gitops.git
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -12,7 +12,7 @@ spec:
   generators:
     - list:
         elements:
-          # Topic 17 — AppProjects before other platform manifests
+          # ADR-0008 — AppProjects before other platform manifests
           - name: argocd-hardening
             path: gitops/bootstrap/argocd/hardening/projects
             namespace: argocd

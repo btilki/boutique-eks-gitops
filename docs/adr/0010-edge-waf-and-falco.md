@@ -2,7 +2,7 @@
 
 - Status: Accepted (scaffold)  
 - Date: 2026-07-25  
-- Setup: Topic 19 (scaffold; off by default)  
+- Setup: not in topics 01–14; scaffold off by default  
 
 ## Context
 

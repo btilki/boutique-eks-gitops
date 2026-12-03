@@ -1,4 +1,4 @@
-# ClusterAnalysisTemplate — HTTP smoke against canary Service (Topic 18)
+# ClusterAnalysisTemplate — HTTP smoke against canary Service (ADR-0009)
 # Args: url (e.g. http://frontend-canary.stage.svc:8080/)
 apiVersion: argoproj.io/v1alpha1
 kind: ClusterAnalysisTemplate

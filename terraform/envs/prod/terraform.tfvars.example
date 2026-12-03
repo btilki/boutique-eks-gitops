@@ -30,7 +30,7 @@ tags = {
   Owner = "platform"
 }
 
-# Topic 19 — WAFv2 (keep false until ACL + Ingress annotation planned)
+# ADR-0010 — WAFv2 (keep false until ACL + Ingress annotation planned)
 # enable_waf = false
 
 # Prefer project_id when GitLab burns path-based OIDC tokens

@@ -1,5 +1,5 @@
 # Verify Sigstore keyless cosign signatures on Boutique ECR images
-# Setup Topic 15 · ADR-0007
+# ADR-0007
 #
 # Default: Audit — safe for rebuild (Topic 09 bootstrap digests may be unsigned).
 # Switch validationFailureAction to Enforce only after CI has signed images (Topic 10+15)
@@ -17,7 +17,7 @@ metadata:
     policies.kyverno.io/minversion: 1.8.0
     argocd.argoproj.io/sync-wave: "21"
 spec:
-  # Audit until rebuild + signed digests exist — see Topic 15 Step 15.4
+  # Audit until rebuild + signed digests exist — see ADR-0007 (Audit until signed digests proven)
   validationFailureAction: Audit
   background: false
   failurePolicy: Fail

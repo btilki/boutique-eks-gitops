@@ -1,4 +1,4 @@
-# EXAMPLE — enable metric/smoke-driven canary (Topic 18)
+# EXAMPLE — enable metric/smoke-driven canary (ADR-0009)
 # Copy steps into gitops/envs/stage/values/frontend.yaml (or prod) after AnalysisTemplates sync.
 # Do not merge blindly: analysis.enabled flips Rollout behavior.
 #

@@ -1,4 +1,4 @@
-# EXAMPLE — Falco ApplicationSet element / standalone ApplicationSet (Topic 19)
+# EXAMPLE — Falco ApplicationSet element / standalone ApplicationSet (ADR-0010)
 # Extension is .yaml.example so root app-of-apps does NOT sync this file.
 #
 # Option A: copy the list element under generators.list.elements in applicationset.yaml

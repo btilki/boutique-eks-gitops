@@ -1,4 +1,4 @@
-# EXAMPLE RBAC ConfigMap overlay — Topic 17
+# EXAMPLE RBAC ConfigMap overlay — ADR-0008
 # Prefer configuring via Helm configs.rbac (see sso/values-dex-gitlab.yaml.example).
 # This file documents the shape of argocd-rbac-cm for operators editing live.
 apiVersion: v1

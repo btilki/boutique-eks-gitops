@@ -47,7 +47,7 @@ This is the build order used for the reference. Use the setup topics for CLI ste
 | 10 | Readiness pass | [13](setup/13-production-readiness.md) | — |
 | 11 | Teardown | [14](setup/14-teardown.md) | — |
 
-Phases **1–11** were executed for the closed reference. Topics **15–19** (enforce verify/SBOM, extra CI gates, Argo SSO examples, analysis extras, WAF/Falco) stayed **scaffolds** in Git—not restored under setup 01–14. See [ADR-0007](../adr/0007-admission-verify-and-sbom.md), [0008](../adr/0008-argocd-appprojects-sso.md), [0010](../adr/0010-edge-waf-and-falco.md).
+Phases **1–11** were executed for the closed reference. Optional scaffolds (enforce verify/SBOM, CI repo gates, Argo SSO examples, analysis extras, WAF/Falco) stay in Git under [ADR-0007](../adr/0007-admission-verify-and-sbom.md)–[0010](../adr/0010-edge-waf-and-falco.md)—not as separate setup topics in 01–14.
 
 ## Milestones (historical)
 

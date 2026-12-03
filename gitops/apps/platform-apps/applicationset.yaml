@@ -1,6 +1,6 @@
 # Extend platform-apps with Kyverno + External Secrets (Helm)
 # Merged into the same ApplicationSet resource — replace the Topic 06 file contents.
-# Topic 17: project boutique-platform — sync argocd-hardening AppProjects first on rebuild (Topic 06.5 / 17.3).
+# ADR-0008: project boutique-platform — sync argocd-hardening AppProjects first on rebuild (Topic 06 + ADR-0008).
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:

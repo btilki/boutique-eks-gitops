@@ -2,7 +2,7 @@
 
 - Status: Accepted (scaffold)  
 - Date: 2026-07-25  
-- Setup: Topic 18 (scaffold; templates in Git; analysis off by default)  
+- Setup: not in topics 01–14; templates in Git; analysis off by default  
 - Related: Topic 12 (timed canary), ADR-0001  
 
 ## Context

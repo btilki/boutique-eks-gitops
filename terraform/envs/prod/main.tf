@@ -247,7 +247,7 @@ module "irsa_external_secrets" {
   tags              = local.tags
 }
 
-# Topic 19 / ADR-0010 — optional WAFv2 (default disabled)
+# ADR-0010 — optional WAFv2 (default disabled)
 module "waf" {
   source = "../../modules/waf"
 

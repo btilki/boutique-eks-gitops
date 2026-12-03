@@ -2,7 +2,7 @@
 
 - Status: Accepted (scaffold)  
 - Date: 2026-07-25  
-- Setup: Topic 15 (scaffold; not in setup topics 01–14)  
+- Setup: not in topics 01–14; scaffold in Git (SBOM + admission verify)  
 - Supersedes follow-up in: [ADR-0006](0006-cosign-signing-mode.md)
 
 ## Context

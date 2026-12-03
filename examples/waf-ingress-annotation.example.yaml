@@ -1,4 +1,4 @@
-# EXAMPLE Ingress annotation — associate WAFv2 Web ACL (Topic 19)
+# EXAMPLE Ingress annotation — associate WAFv2 Web ACL (ADR-0010)
 # After: terraform apply with enable_waf=true → terraform output -raw waf_web_acl_arn
 #
 # Add under ingress.annotations in gitops/envs/*/values/frontend.yaml (and argocd/grafana if desired):

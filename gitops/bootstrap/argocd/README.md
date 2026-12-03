@@ -31,6 +31,6 @@ Register the GitLab repo in Argo (UI or CLI) — **never** commit the token (Ste
 
 Apply root app: `gitops/bootstrap/root/application.yaml`
 
-## Hardening (Topic 17)
+## Hardening (ADR-0008)
 
 AppProjects live under [`hardening/projects/`](hardening/projects/). SSO and notifications remain **example-only** until after rebuild — see [`hardening/README.md`](hardening/README.md) and [ADR-0008](../../../docs/adr/0008-argocd-appprojects-sso.md).

@@ -16,8 +16,8 @@
 | `deny-latest-tag` | Blocks `:latest` in app namespaces | Enforce |
 | `require-image-digest` | Requires `@sha256:` digests | Enforce |
 | `ecr-registry-allowlist` | ECR `eu-central-1` only | Enforce |
-| `verify-image-signatures` | Sigstore keyless cosign verify (Topic 15) | **Audit** → Enforce after rebuild proof |
-| `verify-sbom-attestation` | CycloneDX attestation verify (Topic 15) | **Audit** (Enforce optional later) |
+| `verify-image-signatures` | Sigstore keyless cosign verify (ADR-0007) | **Audit** → Enforce after rebuild proof |
+| `verify-sbom-attestation` | CycloneDX attestation verify (ADR-0007) | **Audit** (Enforce optional later) |
 
 ## Sync
 

@@ -8,7 +8,7 @@
 | Path | Purpose |
 |------|---------|
 | `values.yaml` | Helm values for the Rollouts controller |
-| `analysis/` | ClusterAnalysisTemplates (Topic 18) |
+| `analysis/` | ClusterAnalysisTemplates (ADR-0009) |
 
 ## Sync
 

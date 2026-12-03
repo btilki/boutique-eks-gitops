@@ -3,8 +3,8 @@
 #
 # Stages: test → build → scan → sign → sbom → gitops (digest MR to envs/dev only)
 # HARD RULES: no kubectl / no argocd CLI / no static AWS keys / no prod path writes
-# Topic 15: CycloneDX SBOM + cosign attest after sign (ADR-0007)
-# Topic 16: gitleaks + checkov + kyverno policy_test in test stage
+# ADR-0007: CycloneDX SBOM + cosign attest after sign
+# CI repo gates: gitleaks + checkov + kyverno policy_test in test stage
 #
 # Post-teardown (M4): pipelines are DORMANT by default. AWS/ECR/OIDC are gone;
 # auto-runs on main would fail and look like a broken project. Re-enable only
@@ -16,7 +16,7 @@ workflow:
     - if: $ENABLE_REFERENCE_CI == "true" && $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $ENABLE_REFERENCE_CI == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $ENABLE_REFERENCE_CI == "true" && $CI_COMMIT_BRANCH =~ /^ci\/.*/
-    # Topic 16: security/lint gates without ECR — MR only (build/scan/sign still skipped)
+    # CI repo gates: security/lint gates without ECR — MR only (build/scan/sign still skipped)
     - if: $ENABLE_REPO_GATES == "true" && $CI_PIPELINE_SOURCE == "merge_request_event"
     - when: never
 
@@ -65,7 +65,7 @@ helm_lint:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# Topic 16 — secret scan (no AWS)
+# CI repo gates — secret scan (no AWS)
 gitleaks:
   stage: test
   image:
@@ -79,7 +79,7 @@ gitleaks:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# Topic 16 — Terraform IaC scan (soft-fail via .checkov.yaml until baselined)
+# CI repo gates — Terraform IaC scan (soft-fail via .checkov.yaml until baselined)
 checkov:
   stage: test
   image:
@@ -98,7 +98,7 @@ checkov:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# Topic 16 — Kyverno CLI policy unit tests (offline)
+# CI repo gates — Kyverno CLI policy unit tests (offline)
 policy_test:
   stage: test
   image: alpine:3.20
@@ -306,7 +306,7 @@ sign:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# Topic 15 / ADR-0007: CycloneDX SBOM (Trivy) + cosign keyless attestation
+# ADR-0007: CycloneDX SBOM (Trivy) + cosign keyless attestation
 sbom:
   stage: sbom
   extends:

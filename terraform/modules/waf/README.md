@@ -1,4 +1,4 @@
-# WAFv2 module — Topic 19 scaffold
+# WAFv2 module — ADR-0010 scaffold
 #
 # Creates a REGIONAL Web ACL with AWS Managed Rules when `enabled = true`.
 # Associate to ALBs via Ingress annotation (preferred for this repo):

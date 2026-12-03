@@ -1,4 +1,4 @@
-# Falco — runtime threat detection (Topic 19 scaffold)
+# Falco — runtime threat detection (ADR-0010 scaffold)
 #
 # **Not** installed until you add the ApplicationSet snippet and sync.
 # Chart: https://falcosecurity.github.io/charts · pin in values / chart notes

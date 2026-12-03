@@ -1,4 +1,4 @@
-# ClusterAnalysisTemplate — Prometheus pod-ready check (Topic 18)
+# ClusterAnalysisTemplate — Prometheus pod-ready check (ADR-0009)
 # Requires kube-prometheus-stack (Topic 08). Soft signal during canary.
 # Args: namespace, pod-prefix (default frontend)
 apiVersion: argoproj.io/v1alpha1

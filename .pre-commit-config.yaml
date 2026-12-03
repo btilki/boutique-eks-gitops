@@ -2,7 +2,7 @@
 # Install: pip install pre-commit && pre-commit install
 # Run: pre-commit run --all-files
 # TODO(setup:2.5): adjust rev pins if org mirror differs.
-# Topic 16: gitleaks hook added alongside detect-private-key.
+# CI repo gates: gitleaks hook added alongside detect-private-key.
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

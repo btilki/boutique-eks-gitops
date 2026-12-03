@@ -365,9 +365,9 @@ Confirm `platform-apps` and `workload-apps` ApplicationSets generate Application
 
 Platform Helm releases move under Argo; env namespaces become GitOps-managed.
 
-### Phase 12 AppProjects (required on rebuild)
+### AppProjects (required on rebuild)
 
-Child Applications use projects `boutique-platform` and `boutique-workloads` (Topic 17). Those AppProjects must exist before other apps reconcile. Otherwise Argo reports an invalid project.
+Child Applications use projects `boutique-platform` and `boutique-workloads` ([ADR-0008](../../adr/0008-argocd-appprojects-sso.md)). Those AppProjects must exist before other apps reconcile. Otherwise Argo reports an invalid project.
 
 ```bash
 # Sync AppProjects first (wave 5) — or apply from Git:
@@ -377,7 +377,7 @@ argocd app sync argocd-hardening --grpc-web || \
 kubectl -n argocd get appprojects boutique-platform boutique-workloads
 ```
 
-Details: [Topic 17 Step 17.3](../../adr/0008-argocd-appprojects-sso.md).
+Details: [ADR-0008](../../adr/0008-argocd-appprojects-sso.md).
 
 ### Commands
 

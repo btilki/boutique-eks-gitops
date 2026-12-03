@@ -2,7 +2,7 @@
 
 - Status: Accepted (scaffold)  
 - Date: 2026-07-25  
-- Setup: Topic 17 (scaffold; AppProjects are in Git; SSO examples only)  
+- Setup: not in topics 01–14; AppProjects in Git; SSO examples only  
 
 ## Context
 

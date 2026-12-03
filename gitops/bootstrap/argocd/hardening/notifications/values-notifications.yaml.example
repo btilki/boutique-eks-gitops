@@ -1,4 +1,4 @@
-# EXAMPLE — enable Argo CD Notifications after rebuild (Topic 17)
+# EXAMPLE — enable Argo CD Notifications after rebuild (ADR-0008)
 # Merge with: helm upgrade ... -f values.yaml -f hardening/notifications/values-notifications.yaml.example
 #
 # Default bootstrap keeps notifications.enabled: false (values.yaml).

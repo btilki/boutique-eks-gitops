@@ -1,4 +1,4 @@
-# EXAMPLE — prod metric/smoke-driven canary (Topic 18)
+# EXAMPLE — prod metric/smoke-driven canary (ADR-0009)
 # Stricter weights/pauses; URL uses prod namespace. Manual Argo sync still required.
 
 canary:

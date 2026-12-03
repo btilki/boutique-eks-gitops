@@ -1,4 +1,4 @@
-# EXAMPLE — merge into Argo Helm values after IdP app registration (Topic 17)
+# EXAMPLE — merge into Argo Helm values after IdP app registration (ADR-0008)
 # Do NOT enable on rebuild until GitLab OAuth application + secrets exist.
 # Copy relevant keys into gitops/bootstrap/argocd/values.yaml or use:
 #   helm upgrade ... -f values.yaml -f hardening/sso/values-dex-gitlab.yaml.example

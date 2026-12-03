@@ -4,7 +4,7 @@ Audience: Implementer
 Estimated time: 2–3 hours  
 Prerequisites: [09 — Boutique charts](09-boutique-charts.md) complete; Terraform GitLab OIDC role from Topic 04  
 Creates: [`.gitlab-ci.yml`](../../../.gitlab-ci.yml), [`.gitlab-ci.yml`](../../../.gitlab-ci.yml) · [architecture](../../architecture.md), [`docs/adr/0006-cosign-signing-mode.md`](../../adr/0006-cosign-signing-mode.md)  
-Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0006](../../adr/0006-cosign-signing-mode.md) · later [0007](../../adr/0007-admission-verify-and-sbom.md) (Topic 15 SBOM)
+Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0006](../../adr/0006-cosign-signing-mode.md) · later [0007](../../adr/0007-admission-verify-and-sbom.md) (SBOM + admission verify)
 
 ---
 
@@ -12,7 +12,7 @@ Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0006](../../adr/0
 
 Configure GitLab CI to build and push images to ECR through OIDC, fail the pipeline on Trivy CRITICAL findings, sign images with cosign keyless via Sigstore, and open a digest-only merge request for `gitops/envs/dev`. CI never deploys to the cluster.
 
-In a later phase you add an `sbom` stage and security gates in the test stage (Topics [15](../../adr/0007-admission-verify-and-sbom.md)–[16](../../../.gitlab-ci.yml)). The intended stage order is `test → build → scan → sign → sbom → gitops`.
+The pipeline also includes an `sbom` stage ([ADR-0007](../../adr/0007-admission-verify-and-sbom.md)) and CI repo gates in the test stage (see [`.gitlab-ci.yml`](../../../.gitlab-ci.yml)). The intended stage order is `test → build → scan → sign → sbom → gitops`.
 
 ## Why this topic is required
 
@@ -527,7 +527,7 @@ Topic 10 is done when the Step 10.8 checklist is complete.
 
 | Area | Symptom | Action |
 |------|---------|--------|
-| Matrix artifacts | Missing `digest-*.env` in gitops job | Ensure `needs: sbom` (Topic 15) and artifacts paths |
+| Matrix artifacts | Missing `digest-*.env` in gitops job | Ensure `needs: sbom` (ADR-0007) and artifacts paths |
 | yq | Not found | alpine job installs yq via apk |
 | Immutable tag | `ci-SHA` collision | SHA unique per commit |
 | Cosign | Rekor failures | Retry; check time sync |

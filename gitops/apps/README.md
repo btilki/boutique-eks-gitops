@@ -1,6 +1,6 @@
 # GitOps apps — ApplicationSets and sync rules
 
-**Setup:** Topic 06 · Topic 17 · **ADR:** [0001](../../docs/adr/0001-digest-only-gitops.md) · [0008](../../docs/adr/0008-argocd-appprojects-sso.md)
+**Setup:** Topic 06 · **ADR:** [0001](../../docs/adr/0001-digest-only-gitops.md) · [0008](../../docs/adr/0008-argocd-appprojects-sso.md)
 
 ## Layout
 
@@ -11,7 +11,7 @@
 
 Root Application (`gitops/bootstrap/root/application.yaml`) syncs **this directory**.
 
-## AppProjects (Topic 17)
+## AppProjects (ADR-0008)
 
 | Project | Used by |
 |---------|---------|
@@ -25,12 +25,12 @@ Sync **`argocd-hardening`** (AppProjects) before other named-project apps on reb
 
 | Wave | Content | When |
 |------|---------|------|
-| 5 | Argo AppProjects (`argocd-hardening`) | Topic 17 |
+| 5 | Argo AppProjects (`argocd-hardening`) | ADR-0008 |
 | 10 | Ingress stack (LB controller, external-dns, cert-manager) | Topic 05/06 |
 | 20 | Kyverno + External Secrets operators | Topic 07 |
 | 21 | Policies, ClusterSecretStores, NetworkPolicies | Topic 07 |
 | 25 | Argo Rollouts | Topic 12 |
-| 26 | Rollouts AnalysisTemplates | Topic 18 |
+| 26 | Rollouts AnalysisTemplates | ADR-0009 |
 | 30 | Observability (kube-prometheus-stack, Loki) | Topic 08 |
 | 31 | Monitoring manifests (SMTP ExternalSecret, PrometheusRules) | Topic 08 |
 | 35 | Env namespaces | Topic 06/09 |
