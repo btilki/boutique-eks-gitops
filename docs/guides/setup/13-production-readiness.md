@@ -3,7 +3,7 @@
 Audience: Implementer / operator  
 Estimated time: 1–2 hours  
 Prerequisites: [12 — Canary rollouts](12-canary-rollouts.md) complete (stage + prod canary proven or ready)  
-Creates / owns: [`docs/guides/setup/13-production-readiness.md`](13-production-readiness.md), runbooks set under [`docs/runbooks/`](../../runbooks/), ROADMAP status update at sign-off  
+Creates / owns: [`docs/guides/setup/13-production-readiness.md`](13-production-readiness.md), runbooks set under [`docs/runbooks/`](../../runbooks/), M3 sign-off cross-checked against [implementation plan](../implementation-plan.md) phase map  
 Milestone: M3 — Production path proven
 
 ---
@@ -25,6 +25,102 @@ FR-10 requires operability artifacts and a path you have actually executed, not 
 **Cost:** This topic does not add new always-on resources. The existing cluster still costs roughly $15–20 per day until Topic 14 destroys it.
 
 **Idempotent:** You can re-walk the checklist safely. Do not record PASS without attached evidence for each Must row.
+
+---
+
+## Production readiness checklist (sections A–E)
+
+Use this table during Steps 13.1–13.3. **PASS** requires every **Must** row marked done with a short evidence note (URL, timestamp, redacted screenshot path, or pasted command output). **Should** rows are recommended for interview or audit packs; they do not block PASS.
+
+Legend: **Must** = blocks M3 sign-off · **Should** = optional evidence.
+
+### Section A — Foundation and edge (Topics 03–05)
+
+| ID | Req | Check | Evidence (fill on rebuild) | Done |
+|----|-----|-------|------------------------------|------|
+| A1 | Must | Remote Terraform state in use (`terraform init` against S3 backend; no local-only state for prod env) | e.g. `terraform version` + backend bucket name (redact account) | ☐ |
+| A2 | Must | EKS cluster Active; managed nodes **Ready** (expect ≈3) | `kubectl get nodes` output or console crop | ☐ |
+| A3 | Must | Project ECR repos present; GitLab CI IAM role is **ECR-only** (no EKS admin in CI policy) | `terraform output` gitlab role ARN; `aws sts get-caller-identity` from CI build job | ☐ |
+| A4 | Must | Ingress stack Healthy: AWS LB controller, external-dns, cert-manager pods Ready | `kubectl -n external-dns get pods` (and sibling checks) or Argo app status | ☐ |
+| A5 | Must | ACM certificate **ISSUED**; public HTTPS succeeds on Boutique hosts | `curl -I` for dev/stage/prod hosts (200/302); see [ADR-0004](../../adr/0004-dns-hostname-scheme.md) | ☐ |
+| A6 | Should | Smoke ingress path exercised once (Topic 05 M1) | Session note or `curl` output from smoke host | ☐ |
+| A7 | Must | **Prod** workload and namespace apps have **no automated sync** (`autoSync: false` for `prod` in ApplicationSets) | Argo CD app list or `kubectl -n argocd get app -o yaml` grep; screenshot optional | ☐ |
+
+Setup refs: [03-remote-state](03-remote-state.md) · [04-network-eks-ecr-iam](04-network-eks-ecr-iam.md) · [05-ingress-dns-tls](05-ingress-dns-tls.md).
+
+### Section B — GitOps and workloads (Topics 06, 09)
+
+| ID | Req | Check | Evidence (fill on rebuild) | Done |
+|----|-----|-------|------------------------------|------|
+| B1 | Must | Argo CD installed; UI reachable over HTTPS; admin credential rotated off default | UI URL + date accessed; see [06-argocd-bootstrap](06-argocd-bootstrap.md) | ☐ |
+| B2 | Must | `root` Application Synced; platform ApplicationSet apps **Healthy** (waves through monitoring) | Argo dashboard or `kubectl -n argocd get applications` | ☐ |
+| B3 | Must | Namespaces `dev`, `stage`, `prod` exist; Boutique `*-dev` / `*-stage` sync as designed; `*-prod` wait for manual sync | App sync policy screenshot or CLI list | ☐ |
+| B4 | Must | Dev storefront loads over HTTPS (`dev-boutique…`) | MR merged for dev digests; [09-boutique-dev-homepage](../../../assets/images/setup/09-boutique-dev-homepage.png) or fresh crop | ☐ |
+| B5 | Must | No `:latest` in `gitops/envs/**/values/*.yaml` | `grep -R ':latest' gitops/envs` → empty or documented exception | ☐ |
+| B6 | Must | Running Boutique workloads use **digest** pins (not floating tags) | `kubectl get pods -n dev -o jsonpath=…` or Kyverno already enforced per Topic 07 | ☐ |
+| B7 | Should | Argo repo credential uses GitLab token/SSH — token **not** in Git history | Topic 06 checklist note | ☐ |
+
+Setup refs: [06-argocd-bootstrap](06-argocd-bootstrap.md) · [09-boutique-charts](09-boutique-charts.md).
+
+### Section C — Security baseline (Topic 07)
+
+| ID | Req | Check | Evidence (fill on rebuild) | Done |
+|----|-----|-------|------------------------------|------|
+| C1 | Must | Kyverno controller Healthy | `kubectl -n kyverno get pods` or Argo app `kyverno` | ☐ |
+| C2 | Must | ClusterPolicies **Enforce**: `deny-latest-tag`, `require-image-digest`, `ecr-registry-allowlist` | `kubectl get clusterpolicy` + READY/validation mode | ☐ |
+| C3 | Must | Admission **denies** a test Pod with `:latest` (or non-ECR image) | Paste deny message from Topic 07 Step 7.3 | ☐ |
+| C4 | Must | External Secrets Operator + ClusterSecretStore **Ready** | `kubectl get clustersecretstore` / ESO pod status | ☐ |
+| C5 | Must | Default-deny-style NetworkPolicies applied in `dev`, `stage`, `prod` | `kubectl get networkpolicy -n dev` (and stage/prod) | ☐ |
+| C6 | Should | ADR-0007 verify policies (`verify-image-signatures`, `verify-sbom-attestation`) present in **Audit** only | Policy list; do not Enforce until signed path proven | ☐ |
+| C7 | Must | No SMTP, AWS keys, or GitLab tokens committed in this repo | gitleaks / pre-commit already green; spot-check MR diff | ☐ |
+
+Setup ref: [07-security-baseline](07-security-baseline.md) · [security](../../security.md).
+
+### Section D — Observability and operability (Topic 08, runbooks)
+
+| ID | Req | Check | Evidence (fill on rebuild) | Done |
+|----|-----|-------|------------------------------|------|
+| D1 | Must | Monitoring stack Healthy (`monitoring` namespace; Prometheus/Grafana/Loki/Alertmanager pods) | `kubectl -n monitoring get pods` or Argo apps | ☐ |
+| D2 | Must | Grafana dashboards UI loads over HTTPS | [08-grafana-dashboards](../../../assets/images/setup/08-grafana-dashboards.png) or fresh crop | ☐ |
+| D3 | Must | Minimum runbook set exists and was reviewed: [runbooks index](../../runbooks/README.md), [ingress](../../runbooks/ingress.md), [argo-sync](../../runbooks/argo-sync.md), [kyverno](../../runbooks/kyverno.md), [canary](../../runbooks/canary.md), [operations](../../operations.md) | Index path + reviewer + date (Step 13.2) | ☐ |
+| D4 | Must | At least one **Alertmanager** notification delivered (test alert or SMTP proof) | Redacted email header or Grafana/AM UI screenshot — no passwords | ☐ |
+| D5 | Should | Boutique `PrometheusRule` loaded (if synced in this build) | `kubectl -n monitoring get prometheusrule` | ☐ |
+| D6 | Should | Loki query returns sample pod logs for a Boutique namespace | Grafana Explore note or screenshot | ☐ |
+
+Setup ref: [08-observability](08-observability.md).
+
+### Section E — Production delivery path (Topics 10–12)
+
+Record **one coherent path** for a single digest (or small batch): CI → dev → stage → prod → canary → storefront. Use the same row for all evidence links.
+
+| ID | Req | Check | Evidence (fill on rebuild) | Done |
+|----|-----|-------|------------------------------|------|
+| E1 | Must | GitLab CI pipeline **passed** with GitLab CI/CD variable `ENABLE_REFERENCE_CI=true` (test → build → scan → sign → sbom → gitops) | Pipeline URL + commit SHA; see [10-gitlab-ci-pipeline-passed](../../../assets/images/setup/10-gitlab-ci-pipeline-passed.png) | ☐ |
+| E2 | Must | `gitops_digest_mr` merged: **only** `gitops/envs/dev/values/*.yaml` changed; CI job has **no** kubectl/argocd deploy | MR URL + diff stat | ☐ |
+| E3 | Must | Stage **promote** MR merged; stage apps Synced/Healthy; stage storefront HTTPS | MR URL; [11-boutique-stage-homepage](../../../assets/images/setup/11-boutique-stage-homepage.png) or curl | ☐ |
+| E4 | Must | Prod **promote** MR merged with **CODEOWNERS** approval on `/gitops/envs/prod/**` | MR URL + approval timestamp (GitLab code-owner approval enabled = design intent) | ☐ |
+| E5 | Must | **Manual** Argo CD Sync on prod workload app(s) after prod merge | Sync history screenshot or `argocd app sync` timestamp | ☐ |
+| E6 | Must | Frontend **Rollout** on stage: at least one **canary weight** progression observed | `kubectl argo rollouts get rollout frontend -n stage` or plugin/UI crop | ☐ |
+| E7 | Must | Frontend **Rollout** on prod exercised after manual sync (canary enabled per Topic 12) | `kubectl -n prod get rollout frontend` or equivalent | ☐ |
+| E8 | Must | Prod storefront HTTPS (`boutique…` prod host) | [13-boutique-prod-homepage](../../../assets/images/setup/13-boutique-prod-homepage.png) or curl | ☐ |
+| E9 | Should | Abort or **git revert** path documented once (canary rollback or digest revert) | Link to revert MR or [canary.md](../../runbooks/canary.md) steps executed | ☐ |
+| E10 | Must | **Path metadata:** operator name/handle, UTC date, cluster id/name (redacted), pointers to E1–E8 evidence | Single paragraph in sign-off or `/tmp/m3-evidence` index | ☐ |
+
+Setup refs: [10-gitlab-ci-digest](10-gitlab-ci-digest.md) · [11-promotion](11-promotion.md) · [12-canary-rollouts](12-canary-rollouts.md) · [deployment](../deployment.md).
+
+### M3 sign-off
+
+Complete after Sections A–E. On **PASS**, cross-check checklist evidence against [implementation plan](../implementation-plan.md) **phases 1–10** (Topics 01–13), record M3 in the sign-off table below, then start [14-teardown](14-teardown.md) **the same day**. Phase **11** (teardown) completes in Topic 14 (Milestone M4).
+
+| Field | Value |
+|-------|--------|
+| Milestone | M3 — Production path proven |
+| Must rows open | _(count Must rows still ☐ — must be 0 for PASS)_ |
+| Result | ☐ PASS · ☐ FAIL |
+| Signed by | |
+| UTC date | |
+| Teardown | ☐ Topic 14 started same session · ☐ Scheduled: _(avoid leaving cluster idle)_ |
+| Notes | _(open Should gaps, ADR-0007 Audit reminder, cost stop time)_ |
 
 ---
 
@@ -190,7 +286,7 @@ kubectl -n prod get rollout frontend -o wide | tee /tmp/m3-evidence/prod-rollout
 curl -I https://boutique.biroltilki.art | tee /tmp/m3-evidence/prod-curl.txt
 ```
 
-Optional recovery proof: one `git revert` or canary abort + revert ([rollback.md](../../operations.md), [canary.md](../../runbooks/canary.md)).
+Optional recovery proof: one `git revert` or canary abort + revert ([operations — Rollback](../../operations.md#rollback), [canary.md](../../runbooks/canary.md)).
 
 ### GUI instructions (if applicable)
 
@@ -233,41 +329,42 @@ Prod promote still requires `@btilki`; proving the production path does not skip
 
 ---
 
-## Step 13.4: M3 sign-off and ROADMAP update
+## Step 13.4: M3 sign-off and implementation plan phase map
 
 ### Goal
 
-Sign the checklist PASS/FAIL. On PASS, mark ROADMAP phases 1–10 ✅ and **start Topic 14 immediately**.
+Sign the checklist PASS/FAIL. On PASS, confirm [implementation plan](../implementation-plan.md) **phases 1–10** are covered by Sections A–E evidence, set the M3 sign-off table to **PASS**, and **start Topic 14 immediately**.
 
 ### Why this step is required
 
-Sign-off closes Milestone M3 and triggers mandatory teardown for short-lived reference clusters so cost and attack surface do not linger.
+Sign-off closes Milestone M3 (after implementation-plan phase 10) and triggers mandatory teardown for short-lived reference clusters so cost and attack surface do not linger. Phase **11** / M4 finishes in Topic 14.
 
 ### Commands
 
 ```bash
-# Edit docs/guides/setup/13-production-readiness.md sign-off table → PASS
-# Edit README.md phase overview: set Status ✅ for phases 1–10
-# Leave phase 11 ⬜ until Topic 14 completes
+# Edit the M3 sign-off table in this file → PASS (zero open Must rows)
+# Cross-check: implementation-plan.md phase map phases 1–10 ↔ Topics 01–13
+# Phase 11 (teardown) — do not claim complete until Topic 14 evidence is recorded
 
+grep -n 'Phase map\|Milestone' docs/guides/implementation-plan.md | head -20
 grep -n 'teardown\|Milestone' docs/guides/setup/13-production-readiness.md docs/guides/setup/14-teardown.md | head -25
 ```
 
 ### GUI instructions (if applicable)
 
-At M3 sign-off: confirm checklist evidence, then start teardown.
+At M3 sign-off: confirm checklist evidence against the phase map, then start teardown.
 
 ### Expected output
 
-- Checklist M3 result = PASS
-- `README.md` phases 1–10 ✅; Current focus → Topic 14
+- Checklist M3 result = **PASS** in the sign-off table (Sections A–E)
+- Phases **1–10** of [implementation plan](../implementation-plan.md) evidenced by the checklist
 - Operator starts [`14-teardown.md`](14-teardown.md) the same day
 
 ### Validation
 
 ```bash
-# After you edit ROADMAP (live step — not done by authoring alone):
-# grep -c '| ✅ |' README.md   # expect phases 1–10 updated
+test -f docs/guides/implementation-plan.md
+grep -q 'Phase map' docs/guides/implementation-plan.md
 test -f docs/guides/setup/13-production-readiness.md
 ```
 
@@ -299,7 +396,7 @@ Teardown reduces attack surface and spend. Treat it as routine security hygiene.
 | Checklist A–E complete | `docs/guides/setup/13-production-readiness.md` |
 | Runbooks min set | ingress, argo-sync, kyverno, canary (+ alerting) |
 | Production path recorded | Section E |
-| ROADMAP 1–10 ✅ | After checklist sign-off |
+| Implementation plan phases 1–10 | M3 sign-off PASS; cross-check [phase map](../implementation-plan.md#phase-map--setup-topics) |
 | Teardown started | Topic 14 evidence notes in progress |
 
 **Cost check:** The cluster remains billable until destroy finishes. Start **Topic 14 in the same session** when M3 passes.
@@ -312,7 +409,7 @@ Teardown reduces attack surface and spend. Treat it as routine security hygiene.
 |---------|--------------|-----|
 | Doc-only PASS | No live cluster | Complete Topics 01–12 on the cluster first |
 | Missing teardown.md | Topic 14 not authored/executed | Topic 14 then execute |
-| Checklist drift vs versions | Pin change | Update `.gitlab-ci.yml` pins / module READMEs + re-verify |
+| Checklist drift vs versions | Pin change | Update [pin matrix](../../architecture.md#pin-matrix), `.gitlab-ci.yml`, ApplicationSet pins, module READMEs + re-verify |
 
 ---
 

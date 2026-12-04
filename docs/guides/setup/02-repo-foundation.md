@@ -3,7 +3,7 @@
 Audience: Implementer  
 Estimated time: 2–3 hours (authoring is done; your work is verify and commit)  
 Prerequisites: [01 — Prerequisites](01-prerequisites.md) complete  
-Creates: Repository tree, ADRs 0001–0005, root meta files (CODEOWNERS, gitignore, pre-commit, Makefile), docs/security.md, stub READMEs under `terraform/`, `gitops/`, `charts/`, `tests/`  
+Creates: Repository tree, core ADRs 0001–0005 (0006–0010 added in later topics as accepted decisions/scaffolds), root meta files (CODEOWNERS, gitignore, pre-commit, Makefile), docs/security.md, stub READMEs under `terraform/`, `gitops/`, `charts/`, `tests/`  
 Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [0002](../../adr/0002-single-cluster-namespaces.md) · [0003](../../adr/0003-tls-acm-alb.md) · [0004](../../adr/0004-dns-hostname-scheme.md) · [0005](../../adr/0005-observability-on-cluster.md)
 
 ---
@@ -98,7 +98,7 @@ Do not store credentials under these directories, even temporarily.
 
 ---
 
-## Step 2.2: Align `.gitlab-ci.yml` pins / module READMEs
+## Step 2.2: Align pin matrix (CI, Terraform, module READMEs)
 
 ### Goal
 
@@ -111,8 +111,18 @@ CI, Terraform, and kubectl minor must stay consistent across topics.
 ### Commands
 
 ```bash
-test -f .gitlab-ci.yml pins
-grep -E 'eu-central-1|1\.31|0\.71\.0|2\.4\.x|≥ 1\.9|3\.16' .gitlab-ci.yml pins
+test -f .gitlab-ci.yml
+test -f terraform/envs/prod/versions.tf
+test -f docs/architecture.md
+
+# CI tool pins (Trivy, cosign, region)
+grep -E 'eu-central-1|TRIVY_VERSION: "0\.71|COSIGN_VERSION: "2\.4' .gitlab-ci.yml
+
+# Terraform / EKS pins (not in .gitlab-ci.yml)
+grep -E 'required_version|1\.31' terraform/envs/prod/versions.tf terraform/modules/eks/main.tf
+
+# Authoritative index
+grep -q '## Pin matrix' docs/architecture.md
 ```
 
 ### GUI instructions (if applicable)
@@ -121,7 +131,7 @@ N/A.
 
 ### Expected output
 
-File exists; greps show region, EKS 1.31, Trivy 0.71.0, cosign 2.4.x, Terraform ≥ 1.9, Helm 3.16.
+Greps succeed across `.gitlab-ci.yml`, Terraform/EKS modules, and `docs/architecture.md` pin matrix (EKS 1.31, Trivy 0.71.0, cosign 2.4.x, Terraform ≥ 1.9; Helm/kubectl checked in Topic 01 Step 1.12).
 
 ### Validation
 
@@ -137,7 +147,7 @@ make docs-check
 
 ### Recovery
 
-Revert `.gitlab-ci.yml` pins / module READMEs to last known good.
+Revert `.gitlab-ci.yml`, Terraform version files, and module READMEs to last known good.
 
 ### Best practices
 
@@ -163,8 +173,7 @@ Setup topics refer design questions to architecture documentation. Without those
 
 ```bash
 test -f docs/architecture.md
-test -f docs/architecture.md
-test -f docs/architecture.md && ls docs/adr/000*.md
+ls docs/adr/000*.md
 ```
 
 ### GUI instructions (if applicable)
@@ -234,8 +243,9 @@ All five paths listed.
 ### Validation
 
 ```bash
-grep -l 'Status:\*\* Accepted' docs/adr/000*.md | wc -l
-# expect 5
+for id in 0001 0002 0003 0004 0005; do
+  grep -q '^- Status: Accepted' docs/adr/${id}-*.md || echo "ADR ${id} not Accepted"
+done
 ```
 
 ### Common problems
@@ -250,7 +260,7 @@ Restore ADR files from the Topic 02 delivery. Do not renumber ADRs without updat
 
 ### Best practices
 
-Record new decisions in the next ADR number (0006 remains reserved for cosign in Topic 10).
+Record new decisions in the next free ADR number under `docs/adr/`. The repository ships **0001–0010**; [0006](../../adr/0006-cosign-signing-mode.md)–[0010](../../adr/0010-edge-waf-and-falco.md) are not part of this topic’s verify list (Topics 06–12 and optional scaffolds).
 
 ### Security notes
 
@@ -422,11 +432,11 @@ If using GitLab: create a branch/MR containing Topic 02 files if not already on 
 Checklist:
 
 - [ ] Directory tree Step 2.1 all OK
-- [ ] `.gitlab-ci.yml` pins / module READMEs aligned
+- [ ] Pin matrix aligned (`.gitlab-ci.yml`, `versions.tf`, architecture, module READMEs)
 - [ ] Architecture docs present
 - [ ] ADRs 0001–0005 Accepted
 - [ ] CODEOWNERS, gitignore, pre-commit, Makefile present
-- [ ] SECURITY + stub READMEs present
+- [ ] `docs/security.md` + stub READMEs present
 - [ ] `make docs-check` passes
 - [ ] No AWS resources created in this topic
 

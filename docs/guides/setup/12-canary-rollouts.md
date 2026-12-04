@@ -4,8 +4,8 @@ Audience: Implementer
 Estimated time: 1.5–2.5 hours  
 Prerequisites: [11 — Promotion](11-promotion.md) complete (stage/prod digests promotable)  
 Creates: [`gitops/platform/argo-rollouts/`](../../../gitops/platform/argo-rollouts/), frontend `Rollout` + ALB services, stage/prod canary values  
-Related: [deployment flow](../../architecture.md#deployment-flowchart) · [rollback.md](../../operations.md) · FR-09  
-Pins: Argo Rollouts v1.8.2 · Helm chart 2.39.5 ([`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml))
+Related: [deployment flow](../../architecture.md#deployment-flowchart) · [operations — Rollback](../../operations.md#rollback) · FR-09  
+Pins: Argo Rollouts v1.8.2 · Helm chart 2.39.5 ([`platform-apps/applicationset.yaml`](../../../gitops/apps/platform-apps/applicationset.yaml) · [pin matrix](../../architecture.md#pin-matrix))
 
 ---
 

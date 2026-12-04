@@ -5,7 +5,7 @@ Estimated time: 1.5–2 hours
 Prerequisites: [06 — Argo CD bootstrap](06-argocd-bootstrap.md) complete  
 Creates: Kyverno + ClusterPolicies; External Secrets Operator + ClusterSecretStore; NetworkPolicies for `dev`/`stage`/`prod`; sample ExternalSecret + deny-test fixture  
 Related ADRs: [0001](../../adr/0001-digest-only-gitops.md) · [docs/security.md](../../security.md)  
-Pins: Kyverno chart 3.3.7 · ESO chart 0.14.4 ([`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml))
+Pins: Kyverno chart 3.3.7 · ESO chart 0.14.4 ([`platform-apps/applicationset.yaml`](../../../gitops/apps/platform-apps/applicationset.yaml) · [pin matrix](../../architecture.md#pin-matrix))
 
 ---
 

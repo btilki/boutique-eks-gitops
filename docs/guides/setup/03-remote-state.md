@@ -4,7 +4,7 @@ Audience: Implementer
 Estimated time: 45–60 minutes  
 Prerequisites: [02 — Repo foundation](02-repo-foundation.md) complete  
 Creates: S3 state bucket + DynamoDB lock table in `eu-central-1`; repo files `terraform/backend.hcl.example`, `terraform/envs/prod/backend.tf`, `terraform/envs/prod/versions.tf`; local gitignored `terraform/backend.hcl`  
-Related ADRs: None (operational bootstrap) · Pins: [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)
+Related ADRs: None (operational bootstrap) · Pins: [pin matrix](../../architecture.md#pin-matrix) · [`terraform/envs/prod/versions.tf`](../../../terraform/envs/prod/versions.tf)
 
 ---
 
@@ -14,7 +14,7 @@ Configure durable, locked Terraform remote state so Topic 04 and later applies r
 
 ## Why this topic is required
 
-Without remote state and locking, concurrent applies and a lost laptop can corrupt your single source of infrastructure truth. S3 versioning and DynamoDB locks are the standard backend for this reference ([FR-01](../../architecture.md)).
+Without remote state and locking, concurrent applies and a lost laptop can corrupt your single source of infrastructure truth. S3 versioning and DynamoDB locks are the standard backend for this reference ([FR-01](../../architecture.md#functional-requirements)).
 
 ## Before you begin
 

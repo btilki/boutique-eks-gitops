@@ -10,6 +10,47 @@ The main rule ([ADR-0001](adr/0001-digest-only-gitops.md)) is that **Git is the 
 
 This is a **closed reference architecture** that uses production-oriented GitOps and security patterns. Terraform provisions the AWS foundation, `gitops/` holds what Argo CD should install, and `charts/` contain the application Helm charts. `.gitlab-ci.yml` can lint, build or retag images, scan, sign, and open digest merge requests. After the demonstration, paid AWS resources were deleted, so what remains here is the design in Git rather than a live cluster.
 
+## Functional requirements
+
+Setup guides cite **FR-xx** IDs for traceability. ADRs remain the authoritative decisions; this table maps requirements to topics.
+
+| ID | Requirement | Setup topic | Related |
+|----|-------------|-------------|---------|
+| FR-01 | Remote Terraform state (S3 + DynamoDB lock) | [03](guides/setup/03-remote-state.md) | — |
+| FR-02 | One EKS cluster; `dev` / `stage` / `prod` namespaces | [04](guides/setup/04-network-eks-ecr-iam.md) | [ADR-0002](adr/0002-single-cluster-namespaces.md) |
+| FR-03 | Prod workload sync manual; CODEOWNERS on prod Git paths | [06](guides/setup/06-argocd-bootstrap.md), [11](guides/setup/11-promotion.md) | [ADR-0001](adr/0001-digest-only-gitops.md) |
+| FR-04 | Public HTTPS via ACM, ALB, Route53 / external-dns | [05](guides/setup/05-ingress-dns-tls.md) | [ADR-0003](adr/0003-tls-acm-alb.md), [0004](adr/0004-dns-hostname-scheme.md) |
+| FR-05 | On-cluster metrics, logs, dashboards; alert path proven | [08](guides/setup/08-observability.md) | [ADR-0005](adr/0005-observability-on-cluster.md) |
+| FR-06 | Kyverno digest/ECR enforce; ESO; NetworkPolicy baseline | [07](guides/setup/07-security-baseline.md) | [ADR-0007](adr/0007-admission-verify-and-sbom.md) (verify policies Audit) |
+| FR-07 | CI scan/sign images; dev-only digest MRs; no cluster deploy | [10](guides/setup/10-gitlab-ci-digest.md) | [ADR-0001](adr/0001-digest-only-gitops.md), [0006](adr/0006-cosign-signing-mode.md) |
+| FR-08 | Human digest promotion `dev → stage → prod` | [11](guides/setup/11-promotion.md) | [deployment](guides/deployment.md) |
+| FR-09 | Frontend canary on `stage` and `prod` (Rollouts + ALB weights) | [12](guides/setup/12-canary-rollouts.md) | [ADR-0009](adr/0009-canary-analysis-templates.md) |
+| FR-10 | Production path evidence, runbooks, M3 sign-off | [13](guides/setup/13-production-readiness.md) | [operations](operations.md) |
+| FR-11 | Ordered teardown; no orphan billables | [14](guides/setup/14-teardown.md) | [implementation plan](guides/implementation-plan.md) phase 11 |
+
+## Pin matrix
+
+Versions below are the rebuild targets. CI tool pins live in [`.gitlab-ci.yml`](../.gitlab-ci.yml); Terraform provider pins in [`terraform/envs/prod/versions.tf`](../terraform/envs/prod/versions.tf). Platform Helm chart versions are pinned in [`gitops/apps/platform-apps/applicationset.yaml`](../gitops/apps/platform-apps/applicationset.yaml).
+
+| Component | Pin | Where to verify |
+|-----------|-----|-----------------|
+| AWS region | `eu-central-1` | `variables.tf`, `.gitlab-ci.yml` |
+| Terraform | ≥ 1.9 | `versions.tf`, Topic [01](guides/setup/01-prerequisites.md) |
+| AWS provider | ~> 5.80 | `versions.tf` |
+| EKS | 1.31 | `terraform/modules/eks/`, Topic 04 |
+| Nodes | `m6i.large`, desired 3 (min 2 / max 5) | `terraform.tfvars.example` |
+| kubectl | 1.31.x | Topic 01 |
+| Helm CLI | 3.16.x | Topic 01; CI `helm_lint` uses 3.16.3 |
+| AWS CLI | 2.x | Topic 01 |
+| Trivy | 0.71.0 | `.gitlab-ci.yml` |
+| cosign | 2.4.3 | `.gitlab-ci.yml` |
+| gitleaks | 8.21.2 | `.gitlab-ci.yml` |
+| checkov | 3.2.334 | `.gitlab-ci.yml` |
+| Kyverno CLI | 1.13.4 | `.gitlab-ci.yml` (offline policy tests) |
+| Kyverno (cluster) | chart 3.3.7 | `applicationset.yaml`, Topic 07 |
+| External Secrets | chart 0.14.4 | `applicationset.yaml`, Topic 07 |
+| Argo Rollouts | chart 2.39.5 | `applicationset.yaml`, Topic 12 |
+
 ## System overview
 
 Three parts work together:
@@ -131,7 +172,7 @@ Seven microservice charts plus **`redis`**. Templates use `image.repository` and
 
 **Build the cloud once (rebuild):** Run Terraform for networking, the cluster, registries, and DNS/TLS basics. Cluster administration stays with operators. The GitLab OIDC role is **ECR-only**, so CI cannot become a second deploy path ([ADR-0001](adr/0001-digest-only-gitops.md)).
 
-**Publish images:** When reference CI is enabled (`ENABLE_REFERENCE_CI` / `ENABLE_REPO_GATES` in `.gitlab-ci.yml`), jobs lint, run policy tests, publish into ECR, scan with Trivy, sign with cosign ([ADR-0006](adr/0006-cosign-signing-mode.md)), attach SBOM data when configured ([ADR-0007](adr/0007-admission-verify-and-sbom.md)), and open a digest MR under `gitops/envs/dev/`. By default the pipeline retags the `:bootstrap` image into ECR (`BOUTIQUE_BUILD_MODE=ecr-bootstrap`); `BOUTIQUE_BUILD_MODE=git` is an alternative that rebuilds from GitHub.
+**Publish images:** When reference CI is enabled (GitLab CI/CD variables `ENABLE_REFERENCE_CI` and/or `ENABLE_REPO_GATES` set to `true`), jobs lint, run policy tests, publish into ECR, scan with Trivy, sign with cosign ([ADR-0006](adr/0006-cosign-signing-mode.md)), attach SBOM data when configured ([ADR-0007](adr/0007-admission-verify-and-sbom.md)), and open a digest MR under `gitops/envs/dev/`. By default the pipeline retags the `:bootstrap` image into ECR (`BOUTIQUE_BUILD_MODE=ecr-bootstrap`); `BOUTIQUE_BUILD_MODE=git` is an alternative that rebuilds from GitHub.
 
 **Apply from Git:** After merge, Argo CD syncs platform components first (waves 5–31), then namespaces and Boutique apps. Kyverno policies in `gitops/platform/kyverno/policies/` require digest-shaped images and allowed ECR registries. Signature and SBOM verify policies remain Audit only; see [security](security.md#admission-and-runtime).
 

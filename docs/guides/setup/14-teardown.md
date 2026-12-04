@@ -4,7 +4,7 @@ Audience: Implementer
 Estimated time: 1–2 hours (EKS destroy often 15–30+ minutes)  
 Prerequisites: [13 — Production reference checklist](13-production-readiness.md) PASS, or early abort after any billable topic  
 Creates / owns: [`docs/runbooks/teardown.md`](../../runbooks/teardown.md); evidence notes in [Topic 13](13-production-readiness.md) / this topic  
-Milestone 4 — Clean teardown  
+Milestone: M4 — Clean teardown  
 Related: [cost model](../../architecture.md#key-trade-offs) · [Setup guide](README.md) · [Runbook](../../runbooks/teardown.md)
 
 > This reference environment is already torn down. Topic 14 ran once, and billable AWS resources from that build are gone. Use this topic on the next build after Milestone 3, or when you abort mid-run. For live execution, follow the step order in the [runbook](../../runbooks/teardown.md). Record teardown evidence in this topic and in the Topic 13 sign-off as you work.
@@ -399,7 +399,7 @@ Checklist Topic 14 evidence notes rows all addressed.
 
 ### Recovery
 
-Document leftovers and clear them before Milestone 4 is complete.
+Document leftovers and clear them before Milestone M4 is complete.
 
 ### Best practices
 
@@ -411,7 +411,7 @@ Remove unused ACM certs only if nothing else uses them. Do not delete certs for 
 
 ---
 
-## Step 14.6: Topic validation — Milestone 4 sign-off
+## Step 14.6: Topic validation — Milestone M4 sign-off
 
 ### Goal
 
@@ -424,9 +424,10 @@ This step closes FR-11 and Milestone M4 by recording evidence and confirming bil
 ### Commands
 
 ```bash
-# Record destroy evidence in this topic (and Topic 13 sign-off)
+# Record destroy evidence in this topic (Topic 13 sign-off already closed M3)
 
 grep -n 'teardown\|evidence' docs/guides/setup/14-teardown.md | head -25
+grep -n 'Phase 11\|Clean teardown' docs/guides/implementation-plan.md | head -10
 ```
 
 ### GUI instructions (if applicable)
@@ -455,7 +456,7 @@ test -f docs/guides/setup/14-teardown.md
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| Soft PASS with orphans | Time pressure | FAIL Milestone 4 until audit clean |
+| Soft PASS with orphans | Time pressure | FAIL Milestone M4 until audit clean |
 
 ### Recovery
 
@@ -479,7 +480,7 @@ Revoke temporary AWS keys created for the reference if any (prefer SSO/OIDC only
 | Destroy OK | Terraform apply destroy exit 0 |
 | Runbook followed | No undocumented ad-hoc steps |
 | Topic 14 evidence notes | Filled |
-| ROADMAP | Phase 11 ✅ |
+| Implementation plan phase 11 | M4 PASS; [phase map](../implementation-plan.md#phase-map--setup-topics) teardown (Topic 14) complete |
 
 **Cost check:** Hourly EKS/NAT/ALB should stop. Spot-check Cost Explorer the next day if you need confirmation.
 

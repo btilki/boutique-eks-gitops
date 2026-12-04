@@ -21,11 +21,12 @@ This is a **closed reference architecture** built with production-oriented GitOp
 |------------|------|
 | Understand the project in ~10 minutes | This README → [security](docs/security.md) → [Proof](#proof) → [ADR-0001](docs/adr/0001-digest-only-gitops.md) |
 | Review design and controls | [architecture](docs/architecture.md) · [security](docs/security.md) · [deployment](docs/guides/deployment.md) · [ADRs](docs/adr/) |
+| Confirm toolchain and chart pins | [pin matrix](docs/architecture.md#pin-matrix) · [`.gitlab-ci.yml`](.gitlab-ci.yml) · then [setup 01](docs/guides/setup/01-prerequisites.md) |
 | Rebuild or operate | [getting-started](docs/guides/getting-started.md) · [setup 01–14](docs/guides/setup/README.md) · [runbooks](docs/runbooks/) |
 
 Skim = what and why. Design review = decisions and limits. Rebuild = ordered setup.
 
-Pillars and guides: [architecture](docs/architecture.md) · [security](docs/security.md) · [operations](docs/operations.md) · [getting-started](docs/guides/getting-started.md) · [deployment](docs/guides/deployment.md) · [implementation plan](docs/guides/implementation-plan.md) · [setup/](docs/guides/setup/README.md) · [runbooks/](docs/runbooks/README.md) · [adr/](docs/adr/0001-digest-only-gitops.md).
+Pillars and guides: [architecture](docs/architecture.md) ([pin matrix](docs/architecture.md#pin-matrix)) · [security](docs/security.md) · [operations](docs/operations.md) · [getting-started](docs/guides/getting-started.md) · [deployment](docs/guides/deployment.md) · [implementation plan](docs/guides/implementation-plan.md) · [setup/](docs/guides/setup/README.md) · [runbooks/](docs/runbooks/README.md) · [adr/](docs/adr/0001-digest-only-gitops.md).
 
 ## Repo map
 
@@ -85,7 +86,7 @@ This is a single AWS account and single-region demonstration—not multi-cluster
 
 Manual Argo CD sync is a deployment gate, not a substitute for GitLab approval controls. CODEOWNERS enforcement still depends on the matching project setting.
 
-GitLab CI stays off unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`, which avoids failed runs after teardown. CI’s AWS trust is not yet limited to protected branches (OIDC `gitlab_ref_pattern` TODO in `terraform/modules/iam_gitlab_oidc`).
+GitLab CI stays off unless you set the GitLab CI/CD variables `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` to `true` (see workflow rules in `.gitlab-ci.yml`), which avoids failed runs after teardown. CI’s AWS trust is not yet limited to protected branches (OIDC `gitlab_ref_pattern` TODO in `terraform/modules/iam_gitlab_oidc`).
 
 To build again, follow [setup 01–14](docs/guides/setup/README.md). This repository does not claim a formal security disclosure process; see [security](docs/security.md#what-is-intentionally-not-claimed).
 

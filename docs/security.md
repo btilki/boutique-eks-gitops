@@ -11,7 +11,7 @@ Related: [architecture](architecture.md). Decisions: [ADR-0001](adr/0001-digest-
 
 **Design intent:** A low-cost **closed reference architecture** that uses production-oriented GitOps and security patterns in a single AWS account. It is not a multi-tenant SaaS and not a regulated production estate. The cluster was deleted after the milestones, so today the repository is proof and reusable configuration rather than a live target.
 
-**In the repo:** Pipelines stay **off** unless you set `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` in `.gitlab-ci.yml`. That avoids noisy failures after teardown when OIDC and ECR are gone.
+**In the repo:** Pipelines stay **off** unless GitLab CI/CD variables `ENABLE_REFERENCE_CI` or `ENABLE_REPO_GATES` are set to `true` (workflow rules in `.gitlab-ci.yml`). That avoids noisy failures after teardown when OIDC and ECR are gone.
 
 **Design intent:** People with cloud admin rights remain trusted. The focus is **who may deploy** and **how images enter Git**, not a full zero-trust model against every insider.
 
@@ -48,7 +48,7 @@ Related: [architecture](architecture.md). Decisions: [ADR-0001](adr/0001-digest-
 
 ECR tag immutability protects registry tags; digest pinning and Kyverno admission policies independently control which image references workloads may use.
 
-**CI (when `ENABLE_REFERENCE_CI` is on for the default branch)**
+**CI (when GitLab CI/CD variable `ENABLE_REFERENCE_CI` is `true` on the default branch)**
 
 | Stage | What it does |
 |-------|----------------|
@@ -120,6 +120,6 @@ This repo does **not** include:
 - Any claim that signature or SBOM verification was enforced at admission; those policies ship as **`Audit`**.
 - Guaranteed **CODEOWNERS** enforcement without GitLab project settings.
 - A live, watched production edge (the reference was **torn down**).
-- CI AWS OIDC already limited to protected branches (`gitlab_ref_pattern` is still `*` with a TODO).
+- CI AWS OIDC **not** limited to protected branches yet (`gitlab_ref_pattern` defaults to `*`; tighten in `terraform/modules/iam_gitlab_oidc` on rebuild).
 
 Scope and quiet CI: [README](../README.md) and [architecture — out of scope](architecture.md#out-of-scope).

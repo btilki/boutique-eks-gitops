@@ -187,7 +187,6 @@ Missing pipeline files or runners without Docker-in-Docker block build, scan, an
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 test -f .gitlab-ci.yml
-test -f .gitlab-ci.yml
 test -f docs/adr/0006-cosign-signing-mode.md
 grep -nE 'kubectl|argocd sync' .gitlab-ci.yml && exit 1 || echo "no cluster deploy commands: OK"
 grep -n 'gitops/envs/dev' .gitlab-ci.yml
@@ -287,7 +286,7 @@ Fix CVEs or pin a patched upstream, then re-run the pipeline.
 
 ### Best practices
 
-Keep Trivy at **0.71.0** per `.gitlab-ci.yml` pins / module READMEs.
+Keep Trivy at **0.71.0** per [pin matrix](../../architecture.md#pin-matrix) and `TRIVY_VERSION` in `.gitlab-ci.yml`.
 
 ### Security notes
 
@@ -474,7 +473,7 @@ Topic 11 promotion assumes `dev` already receives fresh digests from merged CI m
 ### Commands
 
 ```bash
-test -f .gitlab-ci.yml && test -f .gitlab-ci.yml && test -f docs/adr/0006-cosign-signing-mode.md
+test -f .gitlab-ci.yml && test -f docs/adr/0006-cosign-signing-mode.md
 ```
 
 ### GUI instructions (if applicable)

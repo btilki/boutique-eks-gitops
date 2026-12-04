@@ -14,7 +14,7 @@ terraform/
 ├── modules/
 │   ├── network/           # VPC, 1× NAT, S3/ECR endpoints
 │   ├── eks/               # EKS 1.31 + node group + cluster OIDC
-│   ├── ecr/               # 7 service repositories
+│   ├── ecr/               # 8 repositories (7 microservices + redis)
 │   ├── dns/               # Route53 zone data + ACM
 │   ├── iam_gitlab_oidc/   # GitLab OIDC → ECR role
 │   └── irsa/              # Reusable IRSA helper
@@ -27,7 +27,7 @@ terraform/
 |--------|---------|
 | `network` | VPC, subnets, **1× NAT**, S3/ECR endpoints |
 | `eks` | EKS 1.31, node group `m6i.large` ASG 2–5 |
-| `ecr` | 7 repos, scan-on-push, immutable tags |
+| `ecr` | 8 repos, scan-on-push, immutable tags |
 | `dns` | Zone data + ACM cert for boutique hosts |
 | `iam_gitlab_oidc` | GitLab OIDC provider + CI role (ECR only) |
 | `irsa` | Reusable IRSA role helper |

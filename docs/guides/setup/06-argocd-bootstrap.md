@@ -5,7 +5,7 @@ Estimated time: 1.5–2 hours
 Prerequisites: [05 — Ingress, DNS, TLS](05-ingress-dns-tls.md) complete (M1 HTTPS path working)  
 Creates: Argo CD in `argocd` namespace; UI at `argocd.boutique.biroltilki.art`; root app-of-apps; platform + workload ApplicationSets; env namespace scaffolding under `gitops/envs/*`  
 Related ADRs: [0001](../../adr/0001-digest-only-gitops.md)  
-Pins: Argo CD v2.14.x / Helm chart 7.8.14 ([`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml))
+Pins: Argo CD v2.14.x / Helm chart 7.8.14 ([`gitops/bootstrap/argocd/values.yaml`](../../../gitops/bootstrap/argocd/values.yaml) · [pin matrix](../../architecture.md#pin-matrix))
 
 ---
 

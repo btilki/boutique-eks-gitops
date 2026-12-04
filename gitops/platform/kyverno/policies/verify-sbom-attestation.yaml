@@ -4,7 +4,7 @@
 # Default: Audit. Enable Enforce only after sbom CI jobs attach attestations to digests
 # that land in gitops/envs/** and after signature verify (verify-image-signatures) is healthy.
 #
-# REPLACE subjectRegExp if the GitLab path_with_namespace differs.
+# REPLACE subjectRegExp if GitLab path_with_namespace differs (keep // per GitLab Fulcio subject shape).
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
@@ -41,7 +41,7 @@ spec:
                 - count: 1
                   entries:
                     - keyless:
-                        subjectRegExp: "https://gitlab.com/btilki/boutique-eks-gitops//.*"
+                        subjectRegExp: "https://gitlab.com/btilki/boutique-eks-gitops//\\.gitlab-ci\\.yml@.*"
                         issuer: "https://gitlab.com"
                         rekor:
                           url: https://rekor.sigstore.dev

@@ -430,7 +430,7 @@ Stabilize monitoring before you sync Boutique charts. Do not place application w
 
 ### Best practices
 
-Update ROADMAP when Step 8.6 passes so the team can see M2 done.
+Record M2 in session notes and cross-check [implementation plan](../implementation-plan.md) **phases 4–6** (Topics 06–08; milestone “Platform complete” after phase 6) before starting Topic 09.
 
 ### Security notes
 

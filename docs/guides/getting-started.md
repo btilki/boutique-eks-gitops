@@ -12,7 +12,7 @@ Optional background on why the work was ordered that way: [implementation plan](
 |------|--------|
 | AWS account | Default region: `eu-central-1` |
 | CLI tools | Terraform ≥ 1.9, `kubectl`, `helm`, `aws` |
-| GitLab project | For CI: set `ENABLE_REFERENCE_CI=true` when AWS and OIDC exist (see `.gitlab-ci.yml`) |
+| GitLab project | For CI: set GitLab CI/CD variable `ENABLE_REFERENCE_CI=true` when AWS and OIDC exist (workflow in `.gitlab-ci.yml`) |
 | Local checks | Root [`Makefile`](../../Makefile) — `make help`, `make lint`, `make docs-check` (no apply, no deploy) |
 
 Optional: `kyverno test tests/policy/unit` — [`tests/policy/unit/README.md`](../../tests/policy/unit/README.md).

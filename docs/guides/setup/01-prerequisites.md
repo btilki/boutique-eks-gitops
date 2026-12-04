@@ -3,10 +3,10 @@
 Audience: Implementer  
 Estimated time: 60–90 minutes  
 Prerequisites: None  
-Creates: Verified local toolchain; GitLab project (created if missing); local Git repo linked to that remote; confirmed AWS / Route53 / SMTP access (no new AWS billables from this topic). Repo file: [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)  
+Creates: Verified local toolchain; GitLab project (created if missing); local Git repo linked to that remote; confirmed AWS / Route53 / SMTP access (no new AWS billables from this topic). Pins: [pin matrix](../../architecture.md#pin-matrix) · [`.gitlab-ci.yml`](../../../.gitlab-ci.yml) · [`terraform/envs/prod/versions.tf`](../../../terraform/envs/prod/versions.tf)  
 Related ADRs: None yet (authored in Topic 02)
 
-> There is no live cluster at present. The reference stack was torn down and AWS resources were removed after Milestone 4. This topic validates your workstation and cloud accounts only; it does not create EKS or other billable AWS resources. Setup index: [setup README](README.md).
+> There is no live cluster at present. The reference stack was torn down and AWS resources were removed after Milestone M4. This topic validates your workstation and cloud accounts only; it does not create EKS or other billable AWS resources. Setup index: [setup README](README.md).
 
 ---
 
@@ -16,7 +16,7 @@ Validate your workstation and cloud accounts before you touch the repository or 
 
 ## Why this topic is required
 
-OIDC, DNS, and mail failures tend to surface late—in Topics 04, 05, 08, and 10—and burn cluster time while you debug access. Verifying tools, permissions, and endpoints now keeps later topics predictable and aligned with [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml).
+OIDC, DNS, and mail failures tend to surface late—in Topics 04, 05, 08, and 10—and burn cluster time while you debug access. Verifying tools, permissions, and endpoints now keeps later topics predictable and aligned with the [pin matrix](../../architecture.md#pin-matrix).
 
 ## Before you begin
 
@@ -49,7 +49,7 @@ echo "$SHELL"
 pwd
 ls -la
 test -f docs/guides/setup/README.md && echo "setup index: OK"
-test -f .gitlab-ci.yml pins && echo "versions: OK"
+test -f .gitlab-ci.yml && test -f docs/architecture.md && echo "pin sources: OK"
 ```
 
 Path A — GitLab remote already exists: clone (or open) it:
@@ -61,7 +61,7 @@ cd boutique-eks-gitops
 
 Replace `<GITLAB_REPO_HTTPS_OR_SSH_URL>` with your project clone URL. Do not invent a public URL.
 
-Path B — no remote and/or no local Git yet (common after authoring): stay in the working tree that already contains `docs/guides/setup/` and `.gitlab-ci.yml` pins / module READMEs. Create the GitLab project in Step 1.8; run `git init` and first push in Step 1.10. Do not invent a clone URL here.
+Path B — no remote and/or no local Git yet (common after authoring): stay in the working tree that already contains `docs/guides/setup/`, `.gitlab-ci.yml`, and module READMEs. Create the GitLab project in Step 1.8; run `git init` and first push in Step 1.10. Do not invent a clone URL here.
 
 ### GUI instructions (if applicable)
 
@@ -182,7 +182,7 @@ Install Terraform and prove version ≥ 1.9.
 
 ### Why this step is required
 
-Foundation modules and the S3 backend need Terraform 1.9+ ([`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)).
+Foundation modules and the S3 backend need Terraform 1.9+ ([`terraform/envs/prod/versions.tf`](../../../terraform/envs/prod/versions.tf) · [pin matrix](../../architecture.md#pin-matrix)).
 
 ### Commands
 
@@ -917,8 +917,10 @@ Topic 02 assumes pins, Git remote, and access checks are already done.
 ### Commands
 
 ```bash
-echo "=== versions file ==="
-test -f .gitlab-ci.yml pins && grep -E '1\.31|0\.71\.0|2\.4\.x|eu-central-1' .gitlab-ci.yml pins
+echo "=== pin sources ==="
+test -f .gitlab-ci.yml && grep -E '0\.71\.0|COSIGN_VERSION: "2\.4|eu-central-1' .gitlab-ci.yml
+test -f terraform/envs/prod/versions.tf && grep -E 'required_version|~> 5' terraform/envs/prod/versions.tf
+grep -q '## Pin matrix' docs/architecture.md
 
 echo "=== CLI versions ==="
 aws --version
@@ -947,8 +949,8 @@ Re-confirm GitLab project (1.8), role (1.9), remote files visible after push (1.
 
 ### Expected output
 
-- Pins visible in `.gitlab-ci.yml` pins / module READMEs
-- CLI versions match [matrix](../../architecture.md) (kubectl 1.31.x, Helm 3.16.x, Terraform ≥ 1.9, AWS CLI 2.x)
+- Pins visible in [pin matrix](../../architecture.md#pin-matrix), `.gitlab-ci.yml`, and `terraform/envs/prod/versions.tf`
+- CLI versions match [pin matrix](../../architecture.md#pin-matrix) (kubectl 1.31.x, Helm 3.16.x, Terraform ≥ 1.9, AWS CLI 2.x)
 - Local Git linked to `origin`; remote `main` exists
 - AWS identity returns Account/Arn
 - Route53 zone id printed
@@ -958,7 +960,7 @@ Re-confirm GitLab project (1.8), role (1.9), remote files visible after push (1.
 
 Mark complete only if all items pass:
 
-- [ ] Repo root + `.gitlab-ci.yml` pins / module READMEs present
+- [ ] Repo root + `.gitlab-ci.yml` + `docs/architecture.md` (pin matrix) present
 - [ ] AWS CLI 2.x
 - [ ] Terraform ≥ 1.9
 - [ ] kubectl 1.31.x

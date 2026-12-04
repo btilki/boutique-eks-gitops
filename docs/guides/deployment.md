@@ -8,7 +8,7 @@ More detail: [architecture](../architecture.md) · [operations](../operations.md
 
 | Step | How it works |
 |------|----------------|
-| Build / scan / sign | `.gitlab-ci.yml` stages `build` → `scan` → `sign` → `sbom` (needs `ENABLE_REFERENCE_CI=true` on the default branch) |
+| Build / scan / sign | `.gitlab-ci.yml` stages `build` → `scan` → `sign` → `sbom` (set GitLab CI/CD variable `ENABLE_REFERENCE_CI=true` for default-branch pipelines) |
 | Dev digest MR | Job `gitops_digest_mr` changes only `gitops/envs/dev/values/<service>.yaml` and opens an MR |
 | Apply to cluster | Argo CD ApplicationSet `gitops/apps/workload-apps/boutique-applicationset.yaml` — `dev`/`stage` auto-sync; **`prod` manual** |
 

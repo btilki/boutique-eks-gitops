@@ -253,7 +253,7 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://stage-boutique.biroltilki.art
 
 ### Recovery
 
-Fix values via new MR; use [rollback.md](../../operations.md) if stage is broken.
+Fix values via new MR; use [operations — Rollback](../../operations.md#rollback) if stage is broken.
 
 ### Best practices
 
@@ -325,7 +325,7 @@ curl -fsS -o /dev/null -w "%{http_code}\n" https://boutique.biroltilki.art
 
 ### Recovery
 
-[rollback.md](../../operations.md); re-sync prod manually after revert merges.
+[operations — Rollback](../../operations.md#rollback); re-sync prod manually after revert merges.
 
 ### Best practices
 

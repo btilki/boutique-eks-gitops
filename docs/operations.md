@@ -20,7 +20,7 @@ Related: [architecture](architecture.md) (install order and components) · [secu
 
 **Daily rhythm:** Merge to Git, check Argo CD health, sync when the policy allows it, confirm digests and ingress, then use monitoring and runbooks if something breaks.
 
-**CI note:** With `ENABLE_REFERENCE_CI`, default-branch pipelines may open **dev-only** digest MRs. Stage and prod still need human Git changes plus Argo CD sync ([security](security.md#supply-chain)).
+**CI note:** With GitLab CI/CD variable `ENABLE_REFERENCE_CI=true`, default-branch pipelines may open **dev-only** digest MRs. Stage and prod still need human Git changes plus Argo CD sync ([security](security.md#supply-chain)).
 
 ## Deploy and promote
 

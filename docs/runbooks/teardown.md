@@ -1,13 +1,13 @@
 # Runbook — Teardown (ordered destroy)
 
 Audience: Operator  
-Setup: Topic 14 · Milestone 4 — clean teardown  
+Setup: Topic 14 · Milestone M4 — clean teardown  
 Full steps: [`../guides/setup/14-teardown.md`](../guides/setup/14-teardown.md)  
 Notes: [Topic 13](../guides/setup/13-production-readiness.md) / [Topic 14](../guides/setup/14-teardown.md)  
 Cost trade-offs: [`../architecture.md#key-trade-offs`](../architecture.md#key-trade-offs)  
 Setup index: [`../guides/setup/README.md`](../guides/setup/README.md)
 
-> **When to use:** You have a live reference cluster and must stop cost (after tests or an early abort). The closed reference already completed Milestone 4, so there is nothing to tear down today unless you rebuilt. Numbered steps live in [Topic 14](../guides/setup/14-teardown.md).
+> **When to use:** You have a live reference cluster and must stop cost (after tests or an early abort). The closed reference already completed Milestone M4, so there is nothing to tear down today unless you rebuilt. Numbered steps live in [Topic 14](../guides/setup/14-teardown.md).
 
 ## Purpose
 

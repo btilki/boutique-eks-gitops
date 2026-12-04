@@ -38,4 +38,4 @@ Complete topics 01 through 14 in order. Topic 10 also depends on GitLab OIDC fro
 | Hard rule | **CI never deploys** — digest MRs only ([ADR-0001](../../adr/0001-digest-only-gitops.md)) |
 | After tests | Topic 14 teardown to stop billables |
 
-Screenshots from the reference run live under [`assets/images/setup/`](../../../assets/images/setup/). Pins and gates live in [`.gitlab-ci.yml`](../../../.gitlab-ci.yml), ADRs, and this topic sequence. Prefer [architecture](../../architecture.md) and [operations](../../operations.md) over any legacy doc names in older notes.
+Screenshots from the reference run live under [`assets/images/setup/`](../../../assets/images/setup/). Pins: [pin matrix](../../architecture.md#pin-matrix), [`.gitlab-ci.yml`](../../../.gitlab-ci.yml), Terraform/module READMEs, and ApplicationSet chart versions. Gates and ADRs are cited per topic. Prefer [architecture](../../architecture.md) and [operations](../../operations.md) over any legacy doc names in older notes.

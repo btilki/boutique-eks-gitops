@@ -50,15 +50,25 @@ ApplicationSets:
 | `stage` | Yes | Promotion + canary later |
 | `prod` | **No** — manual sync only | CODEOWNERS `@btilki`; never enable auto-sync |
 
-## REPLACE tokens
+## REPLACE tokens (fork / rebuild)
 
-Before apply, set `<GITLAB_REPO_URL>` in:
+Before Argo can sync from your fork, set your **HTTPS GitLab clone URL** everywhere the reference uses `https://gitlab.com/btilki/boutique-eks-gitops.git` (search the repo for that string or `REPLACE`).
 
-- `gitops/bootstrap/root/application.yaml`
-- `gitops/apps/platform-apps/applicationset.yaml`
-- `gitops/apps/workload-apps/applicationset.yaml`
+| File | What to change |
+|------|----------------|
+| `gitops/bootstrap/root/application.yaml` | `spec.source.repoURL` |
+| `gitops/apps/platform-apps/applicationset.yaml` | `ref: values` source `repoURL` |
+| `gitops/apps/platform-apps/applicationset-manifests.yaml` | `spec.template.spec.source.repoURL` |
+| `gitops/apps/workload-apps/applicationset.yaml` | namespace apps `repoURL` |
+| `gitops/apps/workload-apps/boutique-applicationset.yaml` | chart + values `repoURL` (two sources) |
+| `gitops/bootstrap/argocd/hardening/projects/boutique-platform.yaml` | `sourceRepos` entry |
+| `gitops/bootstrap/argocd/hardening/projects/boutique-workloads.yaml` | `sourceRepos` entry |
+| `gitops/platform/kyverno/policies/verify-image-signatures.yaml` | `subjectRegExp` (GitLab Fulcio: `…/path//.gitlab-ci.yml@ref` — `//` is intentional) |
+| `gitops/platform/kyverno/policies/verify-sbom-attestation.yaml` | same `subjectRegExp` as signatures policy |
 
-Match the credential registered in Argo (Step 6.3).
+Also replace **account-specific** values called out in Topic 05–09: IRSA role ARNs in platform Helm `values.yaml`, ACM certificate ARNs and ECR registry in `gitops/envs/*/values/*.yaml`, and `terraform.tfvars` / `backend.hcl` locally.
+
+Register the same Git URL and credentials in Argo CD ([Topic 06](../../docs/guides/setup/06-argocd-bootstrap.md) Step 6.3). Optional examples (`falco-applicationset-snippet.yaml.example`, Dex/notifications) carry their own `REPLACE` comments.
 
 ## Boutique workloads (Topic 09)
 

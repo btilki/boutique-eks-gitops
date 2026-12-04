@@ -2,10 +2,11 @@
 # ADR-0007
 #
 # Default: Audit — safe for rebuild (Topic 09 bootstrap digests may be unsigned).
-# Switch validationFailureAction to Enforce only after CI has signed images (Topic 10+15)
+# Switch validationFailureAction to Enforce only after CI has signed images (Topic 10+)
 # and you have proven admission with a signed digest pod.
 #
-# REPLACE subjectRegExp project path if the GitLab path_with_namespace differs.
+# REPLACE subjectRegExp if GitLab path_with_namespace differs (keep // — GitLab Fulcio
+# subject shape is https://gitlab.com/<path>//.gitlab-ci.yml@<ref>, not a single slash).
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
@@ -40,8 +41,8 @@ spec:
             - count: 1
               entries:
                 - keyless:
-                    # GitLab CI Fulcio identity (job path + ref). Tighten to @refs/heads/main after rebuild.
-                    subjectRegExp: "https://gitlab.com/btilki/boutique-eks-gitops//.*"
+                    # GitLab CI Fulcio identity: path//.gitlab-ci.yml@ref (see ADR-0007).
+                    subjectRegExp: "https://gitlab.com/btilki/boutique-eks-gitops//\\.gitlab-ci\\.yml@.*"
                     issuer: "https://gitlab.com"
                     rekor:
                       url: https://rekor.sigstore.dev

@@ -76,8 +76,11 @@ docs-check:
 	@echo "==> proof assets"
 	@test -f assets/images/aws-eks-gitops-platform-architecture.png
 	@test -f assets/images/setup/06-argocd-applications-dashboard.png
-	@test -f assets/images/setup/10-gitlab-ci-pipeline-passed.png
+	@test -f assets/images/setup/08-grafana-dashboards.png
 	@test -f assets/images/setup/09-boutique-dev-homepage.png
+	@test -f assets/images/setup/10-gitlab-ci-pipeline-passed.png
+	@test -f assets/images/setup/11-boutique-stage-homepage.png
+	@test -f assets/images/setup/13-boutique-prod-homepage.png
 	@echo "==> terraform / gitops / charts / CI gates"
 	@test -f terraform/backend.hcl.example
 	@test -f terraform/envs/prod/backend.tf

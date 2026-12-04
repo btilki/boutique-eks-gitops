@@ -3,9 +3,9 @@
 Audience: Implementer  
 Estimated time: 2–4 hours (EKS create often 15–25 minutes)  
 Prerequisites: [03 — Terraform remote state](03-remote-state.md) complete  
-Creates: VPC (1× NAT), EKS 1.31 + node group, 7 ECR repos, ACM cert, GitLab OIDC CI role, IRSA roles for LB controller / external-dns / ESO; modules under `terraform/modules/*` and `terraform/envs/prod/*`  
+Creates: VPC (1× NAT), EKS 1.31 + node group, 8 ECR repos (7 microservices + `redis`), ACM cert, GitLab OIDC CI role, IRSA roles for LB controller / external-dns / ESO; modules under `terraform/modules/*` and `terraform/envs/prod/*`  
 Related ADRs: [0002](../../adr/0002-single-cluster-namespaces.md) · [0003](../../adr/0003-tls-acm-alb.md) · [0004](../../adr/0004-dns-hostname-scheme.md)  
-Pins: [`.gitlab-ci.yml` pins](../../../.gitlab-ci.yml)
+Pins: [pin matrix](../../architecture.md#pin-matrix) · [`terraform/envs/prod/versions.tf`](../../../terraform/envs/prod/versions.tf) · [`.gitlab-ci.yml`](../../../.gitlab-ci.yml) (CI tools)
 
 ---
 
@@ -297,11 +297,11 @@ Public API with `0.0.0.0/0` is reference-only — tighten CIDRs when practical.
 
 ---
 
-## Step 4.5: Verify ECR repositories (7 services)
+## Step 4.5: Verify ECR repositories (8 repos)
 
 ### Goal
 
-Confirm seven immutable, scan-on-push ECR repositories exist.
+Confirm eight immutable, scan-on-push ECR repositories exist (seven Boutique microservices plus `redis`).
 
 ### Why this step is required
 
@@ -323,24 +323,24 @@ aws ecr describe-repositories --region eu-central-1 \
 |---------|---------|
 | Platform | AWS Console |
 | Navigation | **ECR** → Repositories |
-| Verification | Seven repos under `boutique-eks-gitops/…`; tag immutability on; scan on push on |
+| Verification | Eight repos under `boutique-eks-gitops/…`; tag immutability on; scan on push on |
 
 ### Expected output
 
-Repos for: frontend, productcatalogservice, cartservice, checkoutservice, currencyservice, paymentservice, shippingservice.
+Repos for: frontend, productcatalogservice, cartservice, checkoutservice, currencyservice, paymentservice, shippingservice, **redis**.
 
 ### Validation
 
 ```bash
 terraform output -json ecr_repository_urls | jq 'keys | length'
-# expect 7
+# expect 8
 ```
 
 ### Common problems
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| Count ≠ 7 | Apply incomplete | `terraform apply` again |
+| Count ≠ 8 | Apply incomplete | `terraform apply` again |
 
 ### Recovery
 
@@ -632,7 +632,7 @@ All green per checklist below.
 - [ ] VPC + single NAT present
 - [ ] EKS Active, version 1.31
 - [ ] Nodes Ready (≈3)
-- [ ] 7 ECR repositories
+- [ ] 8 ECR repositories (includes `redis`)
 - [ ] ACM ISSUED
 - [ ] GitLab CI role ARN present (ECR-only)
 - [ ] Three IRSA role ARNs present
